@@ -11,14 +11,14 @@ export default function OfflinePage() {
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center px-6 py-16 text-center">
       <div
         aria-hidden="true"
-        className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#286255]/10"
+        className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"
       >
         <svg
           width="32"
           height="32"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#286255"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -40,7 +40,7 @@ export default function OfflinePage() {
       <div className="mt-8 flex w-full flex-col gap-3">
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#286255] px-6 py-2.5 text-sm font-medium text-white"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-white"
         >
           Try again
         </Link>

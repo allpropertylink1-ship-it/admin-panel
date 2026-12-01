@@ -1,14 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans } from "next/font/google";
+import { Noto_Sans, Noto_Sans_Display } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { PWARegister } from "@/components/pwa/PWARegister";
 
+const display = Noto_Sans_Display({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+  variable: "--apl-display",
+});
+
 const text = Noto_Sans({
   subsets: ["latin"],
-  variable: "--apl-text",
+  weight: ["400", "500", "600", "700"],
   display: "swap",
+  variable: "--apl-text",
 });
 
 export const viewport: Viewport = {
@@ -17,7 +25,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: "#286255",
+  themeColor: "#1E3A40",
 };
 
 export const metadata: Metadata = {
@@ -37,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${text.variable}`}
+      className={`h-full antialiased ${display.variable} ${text.variable}`}
     >
       <head>
         <link rel="manifest" href="/manifest.json" />

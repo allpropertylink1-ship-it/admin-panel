@@ -1,47 +1,47 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #F6F4EF;
-  --color-foreground: #1A1A1A;
-  --color-surface: #FFFFFF;
-  --color-primary: #286255;
-  --color-primary-hover: #1C4A40;
-  --color-primary-50: #E5F0ED;
-  --color-primary-100: #CBE0DA;
-  --color-primary-200: #97C2B5;
-  --color-primary-300: #63A390;
-  --color-primary-400: #44917A;
-  --color-primary-500: #286255;
-  --color-primary-600: #1C4A40;
-  --color-primary-700: #1A3D35;
-  --color-primary-800: #152F29;
-  --color-primary-900: #0F201C;
-  --color-accent: #D49A44;
-  --color-accent-hover: #C18830;
-  --color-accent-50: #F4ECDD;
-  --color-accent-100: #EAD9BB;
-  --color-accent-200: #DDBB84;
-  --color-accent-300: #D49A44;
-  --color-accent-400: #C18830;
-  --color-accent-500: #A07024;
-  --color-accent-600: #7D581C;
-  --color-accent-700: #5B4015;
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --color-surface: var(--color-surface);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-dark);
+  --color-primary-50: var(--color-teal-50);
+  --color-primary-100: var(--color-teal-100);
+  --color-primary-200: var(--color-teal-200);
+  --color-primary-300: var(--color-teal-300);
+  --color-primary-400: var(--color-teal-400);
+  --color-primary-500: var(--color-teal-500);
+  --color-primary-600: var(--color-teal-600);
+  --color-primary-700: var(--color-teal-700);
+  --color-primary-800: var(--color-teal-800);
+  --color-primary-900: var(--color-teal-900);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-dark);
+  --color-accent-50: var(--color-gold-50);
+  --color-accent-100: var(--color-gold-100);
+  --color-accent-200: var(--color-gold-200);
+  --color-accent-300: var(--color-gold-300);
+  --color-accent-400: var(--color-gold-400);
+  --color-accent-500: var(--color-gold-500);
+  --color-accent-600: var(--color-gold-600);
+  --color-accent-700: var(--color-gold-700);
   --color-success: #22C55E;
   --color-success-50: #F0FDF4;
   --color-warning: #F59E0B;
   --color-warning-50: #FFFBEB;
-  --color-error: #EF4444;
-  --color-error-50: #FEF2F2;
-  --color-muted: #75716B;
-  --color-border: #E2DDD3;
-  --color-card: #FFFFFF;
-  --color-input: #FFFFFF;
-  --color-sidebar: #1A3D35;
-  --color-sidebar-hover: #152F29;
-  --color-sidebar-active: #286255;
+  --color-error: #BA1A1A;
+  --color-error-50: #FFF5F4;
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-line);
+  --color-card: var(--color-surface);
+  --color-input: var(--color-surface);
+  --color-sidebar: var(--color-teal-700);
+  --color-sidebar-hover: var(--color-teal-800);
+  --color-sidebar-active: var(--color-primary);
 
   --font-sans: var(--apl-text), system-ui, -apple-system, sans-serif;
-  --font-heading: var(--apl-text), system-ui, sans-serif;
+  --font-heading: var(--apl-display), system-ui, sans-serif;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -60,6 +60,37 @@
 }
 
 :root {
+  /* Primitive color tokens — shared with main site (All-Property-Link-01) */
+  --color-teal-50: #EDF4F4;
+  --color-teal-100: #D3E5E8;
+  --color-teal-200: #A9C6CB;
+  --color-teal-300: #6E99A1;
+  --color-teal-400: #35616A;
+  --color-teal-500: #1E3A40;
+  --color-teal-600: #162C31;
+  --color-teal-700: #12242A;
+  --color-teal-800: #0E1E23;
+  --color-teal-900: #0A1519;
+
+  --color-gold-50: #FEF6EA;
+  --color-gold-100: #FCEBD3;
+  --color-gold-200: #F8D5A8;
+  --color-gold-300: #F4B978;
+  --color-gold-400: #EC9448;
+  --color-gold-500: #E27A23;
+  --color-gold-600: #C25E12;
+  --color-gold-700: #9A4A0E;
+
+  --color-bg: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-text: #111827;
+  --color-muted: #64748B;
+  --color-line: #E5E7EB;
+  --color-primary: var(--color-teal-500);
+  --color-primary-dark: var(--color-teal-600);
+  --color-accent: var(--color-gold-500);
+  --color-accent-dark: var(--color-gold-600);
+
   /* Z-index scale (runtime variables mirroring @theme above) */
   --z-dropdown: 40;
   --z-sticky: 50;

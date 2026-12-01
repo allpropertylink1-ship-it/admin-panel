@@ -186,7 +186,7 @@ export default function KycList({
               className={cn(
                 "w-full border-b border-border px-4 py-3 text-left transition-all",
                 selectedDoc?.id === doc.id
-                  ? "bg-primary/5 shadow-[inset_3px_0_0_0_#286255]"
+                  ? "bg-primary/5 shadow-[inset_3px_0_0_0_rgb(30,58,64)]"
                   : "hover:bg-gray-50/40",
                 selectedIds.includes(doc.id) && "bg-primary/5"
               )}
