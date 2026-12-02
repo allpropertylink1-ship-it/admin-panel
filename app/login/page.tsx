@@ -35,15 +35,15 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center relative bg-background p-4">
       {/* Hero-style background echoing main site hero carousel */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="/hero/desktop/verified-agents.jpg"
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-          priority
-        />
-        <div className="absolute inset-0 bg-primary-900/55" />
-      </div>
+      <div
+        className="absolute inset-0 z-0"
+        style={{
+          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.6), rgba(10, 21, 25, 0.6)), url("https://www.allpropertylink.co.ke/uploads/properties/85827d5f-bc14-4af2-a810-e76835ebd9a8-IMG-20261104-WA0011.jpg")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-16 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
