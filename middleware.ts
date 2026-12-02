@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server"
+﻿import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
-const API_BACKEND = process.env.API_BACKEND_URL || "https://api.allpropertylink.co.ke"
+const API_BACKEND = process.env.API_BACKEND_URL || "https://api.allpropertylink.com"
 
 export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -61,5 +61,10 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.json|sw.js|icons/|offline).*)"],
+  // Static assets must never pass through the auth gate: an unauthenticated
+  // request for an image would otherwise be redirected to /login, and the
+  // browser would receive HTML instead of the file (broken <img>).
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.json|sw.js|icons/|logos/|offline).*)",
+  ],
 }

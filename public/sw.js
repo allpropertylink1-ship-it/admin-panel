@@ -1,14 +1,14 @@
-/* All Property Link service worker — Lane B (offline only).
+﻿/* All Property Link service worker — Lane B (offline only).
  * Root scope: /sw.js controls origin root (/).
  * Strategies:
- * - /api/* + https://api.allpropertylink.co.ke/* : network-first, fallback to cache.
+ * - /api/* + https://api.allpropertylink.com/* : network-first, fallback to cache.
  *   Never cache non-GET (POST/PUT/DELETE/PATCH) and never cache auth refresh.
  * - GET navigations / pages / images (same-origin): stale-while-revalidate,
  *   navigation fallback to /offline on total failure.
  * No workbox / next-pwa. Same-origin only.
  */
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const STATIC_CACHE = `apl-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `apl-runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   "/icons/icon-512x512.png",
 ];
 
-const API_ORIGIN = "https://api.allpropertylink.co.ke";
+const API_ORIGIN = "https://api.allpropertylink.com";
 const AUTH_REFRESH_HINT = "/api/auth/refresh";
 
 self.addEventListener("install", (event) => {

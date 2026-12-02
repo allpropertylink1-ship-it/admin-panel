@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Eye, EyeOff } from "@/components/ui/icons";
 
+const HERO_IMAGE =
+  "https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg";
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -32,38 +35,51 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center relative bg-background p-4">
-      {/* Hero-style background echoing main site hero carousel */}
+    <div className="relative flex min-h-[100dvh] items-center justify-center bg-primary p-4">
+      {/* Hero image from the main site, matching the homepage hero carousel */}
       <div
-        className="absolute inset-0 z-0"
+        aria-hidden="true"
+        className="absolute inset-0"
         style={{
-          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.75), rgba(10, 21, 25, 0.75)), url("https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg")`,
+          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.8), rgba(10, 21, 25, 0.65)), url("${HERO_IMAGE}")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
         }}
       />
-      <div className="relative z-10 w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <img
-            src="/logos/logo.png"
-            alt="All Property Link"
-            className="h-10 w-auto"
-          />
-        </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm shadow-black/10">
-          <h2 className="mb-6 text-lg font-semibold text-text">Sign in</h2>
+      <div className="relative z-10 w-full max-w-md">
+        <div className="rounded-2xl border border-line bg-surface p-8 shadow-2xl shadow-black/30">
+          <div className="mb-6 flex items-center justify-center gap-2">
+            <img
+              src="/logos/logo-mark.png"
+              alt=""
+              className="h-9 w-auto"
+            />
+            <img
+              src="/logos/worded.png"
+              alt="All Property Link"
+              className="h-7 w-auto"
+            />
+          </div>
+
+          <h1 className="mb-6 text-xl font-semibold text-text">Sign in</h1>
 
           {error && (
-            <div className="mb-4 rounded-lg bg-error/20 px-4 py-3 text-sm text-error">
+            <div
+              role="alert"
+              className="mb-4 rounded-lg bg-error/20 px-4 py-3 text-sm text-error"
+            >
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-text">
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-sm font-medium text-text"
+              >
                 Email address
               </label>
               <input
@@ -72,6 +88,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
+                autoComplete="email"
                 required
                 autoFocus
                 className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -79,7 +96,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-text">
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-sm font-medium text-text"
+              >
                 Password
               </label>
               <div className="relative">
@@ -89,35 +109,39 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
+                  autoComplete="current-password"
                   required
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-10 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-11 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-primary hover:text-primary-dark"
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-primary hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                id="rememberMe"
-                name="rememberMe"
-                type="checkbox"
-                defaultChecked={true}
-                className="rounded border-line text-primary focus:ring-primary/40"
-              />
-              <label htmlFor="rememberMe" className="text-sm text-text">
+            <div className="flex items-center justify-between gap-3">
+              <label
+                htmlFor="rememberMe"
+                className="flex cursor-pointer items-center gap-2 text-sm text-text"
+              >
+                <input
+                  id="rememberMe"
+                  name="rememberMe"
+                  type="checkbox"
+                  defaultChecked={true}
+                  className="h-4 w-4 rounded border-line text-primary focus:ring-primary/40"
+                />
                 Remember me
               </label>
-            </div>
-
-            <div className="mt-1 text-right">
-              <a href="/login/forgot-password" className="text-xs text-primary hover:text-primary-dark transition-colors">
+              <a
+                href="/login/forgot-password"
+                className="text-sm font-medium text-primary hover:text-primary-dark"
+              >
                 Forgot password?
               </a>
             </div>
@@ -125,20 +149,18 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || !email || !password}
-              className="touch-target w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="touch-target w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 border-t border-line pt-4 text-center">
             <a
-              href="https://allpropertylink.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-primary hover:text-primary-dark transition-colors"
+              href="https://www.allpropertylink.co.ke"
+              className="text-sm text-primary hover:text-primary-dark"
             >
-              &larr; Back to main site
+              Back to main site
             </a>
           </div>
         </div>
