@@ -33,7 +33,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 p-4">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-16 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
@@ -45,11 +45,11 @@ export default function LoginPage() {
               className="h-9 w-auto"
             />
           </div>
-          <h1 className="text-2xl font-bold text-white">Admin Panel</h1>
+          <h1 className="text-2xl font-bold text-text">Admin Panel</h1>
         </div>
 
-        <div className="rounded-2xl border border-primary-700/50 bg-primary-800/50 p-8 backdrop-blur-sm">
-          <h2 className="mb-6 text-lg font-semibold text-white">Sign in</h2>
+        <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm shadow-black/10">
+          <h2 className="mb-6 text-lg font-semibold text-text">Sign in</h2>
 
           {error && (
             <div className="mb-4 rounded-lg bg-error/10 px-4 py-3 text-sm text-error">
@@ -59,7 +59,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-primary-100">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-text">
                 Email address
               </label>
               <input
@@ -70,12 +70,12 @@ export default function LoginPage() {
                 placeholder="admin@example.com"
                 required
                 autoFocus
-                className="w-full rounded-lg border border-primary-600 bg-primary-700/50 px-4 py-3 text-sm text-white placeholder:text-primary-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-primary-100">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-text">
                 Password
               </label>
               <div className="relative">
@@ -86,13 +86,13 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   required
-                  className="w-full rounded-lg border border-primary-600 bg-primary-700/50 px-4 py-3 pr-10 text-sm text-white placeholder:text-primary-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-10 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-200 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-primary hover:text-primary-dark"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -105,15 +105,15 @@ export default function LoginPage() {
                 name="rememberMe"
                 type="checkbox"
                 defaultChecked={true}
-                className="rounded border-primary-600 text-accent focus:ring-accent/20"
+                className="rounded border-line text-primary focus:ring-primary/20"
               />
-              <label htmlFor="rememberMe" className="text-sm text-primary-100">
+              <label htmlFor="rememberMe" className="text-sm text-text">
                 Remember me
               </label>
             </div>
 
             <div className="mt-1 text-right">
-              <a href="/login/forgot-password" className="text-xs text-primary-200 hover:text-white transition-colors">
+              <a href="/login/forgot-password" className="text-xs text-primary hover:text-primary-dark transition-colors">
                 Forgot password?
               </a>
             </div>
@@ -132,14 +132,14 @@ export default function LoginPage() {
               href="https://allpropertylink.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-primary-200 hover:text-white"
+              className="text-sm text-primary hover:text-primary-dark transition-colors"
             >
               &larr; Back to main site
             </a>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-primary-300">
+        <p className="mt-6 text-center text-xs text-muted">
           Admin access only. Unauthorized access is prohibited.
         </p>
       </div>
