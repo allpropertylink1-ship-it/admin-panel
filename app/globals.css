@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Noto+Sans+Display:ital,wght@0,400;0,500;0,600;0,700;0,800&display=swap");
 
 @theme inline {
   --color-background: var(--color-bg);
@@ -93,6 +94,8 @@
   --color-primary-dark: var(--color-teal-600);
   --color-accent: var(--color-gold-500);
   --color-accent-dark: var(--color-gold-600);
+  --apl-text: "Noto Sans", system-ui, -apple-system, sans-serif;
+  --apl-display: "Noto Sans Display", system-ui, sans-serif;
 
   /* Z-index scale (runtime variables mirroring @theme above) */
   --z-dropdown: 40;

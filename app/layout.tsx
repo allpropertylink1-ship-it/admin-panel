@@ -1,23 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans, Noto_Sans_Display } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { PWARegister } from "@/components/pwa/PWARegister";
-
-const display = Noto_Sans_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  variable: "--apl-display",
-});
-
-const text = Noto_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--apl-text",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
