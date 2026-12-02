@@ -38,7 +38,7 @@ export default function LoginPage() {
       <div
         className="absolute inset-0 z-0"
         style={{
-          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.6), rgba(10, 21, 25, 0.6)), url("https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg")`,
+          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.75), rgba(10, 21, 25, 0.75)), url("https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -50,19 +50,18 @@ export default function LoginPage() {
             <Image
               src="/logos/logo.png"
               alt="All Property Link"
-              width={756}
-              height={319}
+              width={200}
+              height={85}
               className="h-9 w-auto"
             />
           </div>
-          <h1 className="text-2xl font-bold text-text">Admin Panel</h1>
         </div>
 
         <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm shadow-black/10">
           <h2 className="mb-6 text-lg font-semibold text-text">Sign in</h2>
 
           {error && (
-            <div className="mb-4 rounded-lg bg-error/10 px-4 py-3 text-sm text-error">
+            <div className="mb-4 rounded-lg bg-error/20 px-4 py-3 text-sm text-error">
               {error}
             </div>
           )}
@@ -80,7 +79,7 @@ export default function LoginPage() {
                 placeholder="admin@example.com"
                 required
                 autoFocus
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
 
@@ -96,7 +95,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   required
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-10 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-10 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
                 <button
                   type="button"
@@ -115,7 +114,7 @@ export default function LoginPage() {
                 name="rememberMe"
                 type="checkbox"
                 defaultChecked={true}
-                className="rounded border-line text-primary focus:ring-primary/20"
+                className="rounded border-line text-primary focus:ring-primary/40"
               />
               <label htmlFor="rememberMe" className="text-sm text-text">
                 Remember me
