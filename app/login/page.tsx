@@ -38,7 +38,7 @@ export default function LoginPage() {
       <div
         className="absolute inset-0 z-0"
         style={{
-          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.6), rgba(10, 21, 25, 0.6)), url("/hero/desktop/verified-agents.jpg")`,
+          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.6), rgba(10, 21, 25, 0.6)), url("https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
