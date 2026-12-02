@@ -33,8 +33,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-[100dvh] items-center justify-center relative bg-background p-4">
+      {/* Hero-style background echoing main site hero carousel */}
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="/hero/desktop/verified-agents.jpg"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          priority
+        />
+        <div className="absolute inset-0 bg-primary-900/55" />
+      </div>
+      <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-16 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
             <Image
