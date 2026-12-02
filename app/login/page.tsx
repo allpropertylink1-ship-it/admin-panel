@@ -48,9 +48,11 @@ export default function LoginPage() {
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-10 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
             <Image
-              src="/logos/logo-mark.png"
+              src="/logos/logo.png"
               alt="All Property Link"
-              className="h-9 w-9"
+              width={756}
+              height={319}
+              className="h-9 w-auto"
             />
           </div>
         </div>
