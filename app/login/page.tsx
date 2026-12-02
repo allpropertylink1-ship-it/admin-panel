@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { useAuth } from "@/lib/auth-context";
 import { Eye, EyeOff } from "@/components/ui/icons";
 
@@ -47,11 +46,9 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-10 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
-            <Image
+            <img
               src="/logos/logo.png"
               alt="All Property Link"
-              width={756}
-              height={319}
               className="h-9 w-auto"
             />
           </div>
