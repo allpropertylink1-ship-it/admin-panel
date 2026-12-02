@@ -2,9 +2,17 @@
 
 import { useState, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
-import Image from "next/image"
 import { Eye, EyeOff, CheckCircle, Loader2, AlertCircle } from "@/components/ui/icons"
 import { api } from "@/lib/api-client"
+import {
+  AuthShell,
+  authButtonClass,
+  authErrorClass,
+  authHeadingClass,
+  authInputClass,
+  authLabelClass,
+  authSubClass,
+} from "@/components/auth/AuthShell"
 
 function VerifyEmailForm() {
   const searchParams = useSearchParams()
@@ -50,8 +58,10 @@ function VerifyEmailForm() {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-error/10">
           <AlertCircle size={28} className="text-error" />
         </div>
-        <p className="text-sm text-primary-200">Invalid verification link. No token provided.</p>
-        <a href="/login" className="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover">Back to sign in</a>
+        <p className="text-sm text-muted">Invalid verification link. No token provided.</p>
+        <a href="/login" className="mt-4 inline-block text-sm font-medium text-primary hover:text-primary-dark">
+          Back to sign in
+        </a>
       </div>
     )
   }
@@ -62,8 +72,8 @@ function VerifyEmailForm() {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent/10">
           <CheckCircle size={28} className="text-accent" />
         </div>
-        <h2 className="text-lg font-semibold text-white">Email verified & password set</h2>
-        <p className="mt-2 text-sm text-primary-200">
+        <h1 className="text-lg font-semibold text-text">Email verified &amp; password set</h1>
+        <p className="mt-2 text-sm text-muted">
           Your email has been verified and your new password is active. You can now sign in with your new email and password.
         </p>
         <a
@@ -78,18 +88,18 @@ function VerifyEmailForm() {
 
   return (
     <>
-      <h2 className="mb-2 text-lg font-semibold text-white">Verify email & set password</h2>
-      <p className="mb-6 text-sm text-primary-200">
+      <h1 className={authHeadingClass}>Verify email &amp; set password</h1>
+      <p className={authSubClass}>
         An administrator requested to change the email on your APL Representative account. Verify the change and set a new password below.
       </p>
 
-      {error && (
-        <div className="mb-4 rounded-lg bg-error/10 px-4 py-3 text-sm text-error">{error}</div>
-      )}
+      {error && <div className={authErrorClass}>{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-primary-100">New password</label>
+          <label htmlFor="password" className={authLabelClass}>
+            New password
+          </label>
           <div className="relative">
             <input
               id="password"
@@ -100,12 +110,14 @@ function VerifyEmailForm() {
               required
               minLength={8}
               autoFocus
-              className="w-full rounded-lg border border-primary-600 bg-primary-700/50 px-4 py-3 pr-10 text-sm text-white placeholder:text-primary-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              autoComplete="new-password"
+              className={`${authInputClass} pr-11`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-200 hover:text-white"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-primary hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -113,7 +125,9 @@ function VerifyEmailForm() {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-medium text-primary-100">Confirm password</label>
+          <label htmlFor="confirmPassword" className={authLabelClass}>
+            Confirm password
+          </label>
           <input
             id="confirmPassword"
             type="password"
@@ -122,17 +136,20 @@ function VerifyEmailForm() {
             placeholder="Re-enter your password"
             required
             minLength={8}
-            className="w-full rounded-lg border border-primary-600 bg-primary-700/50 px-4 py-3 text-sm text-white placeholder:text-primary-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            autoComplete="new-password"
+            className={authInputClass}
           />
         </div>
 
         <button
           type="submit"
           disabled={loading || !password || !confirmPassword}
-          className="touch-target w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className={authButtonClass}
         >
           {loading ? (
-            <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Verifying...</span>
+            <span className="inline-flex items-center gap-2">
+              <Loader2 size={16} className="animate-spin" /> Verifying...
+            </span>
           ) : (
             "Verify & set password"
           )}
@@ -144,27 +161,10 @@ function VerifyEmailForm() {
 
 export default function VerifyEmailChangePage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 p-4">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
-            <Image
-              src="/logos/logo.png"
-              alt="All Property Link"
-              width={756}
-              height={319}
-              className="h-9 w-auto"
-            />
-          </div>
-          <h1 className="text-2xl font-bold text-white">Admin Panel</h1>
-        </div>
-
-        <div className="rounded-2xl border border-primary-700/50 bg-primary-800/50 p-8 backdrop-blur-sm">
-          <Suspense fallback={<div className="text-center text-sm text-primary-200 py-4">Loading...</div>}>
-            <VerifyEmailForm />
-          </Suspense>
-        </div>
-      </div>
-    </div>
+    <AuthShell>
+      <Suspense fallback={<div className="py-4 text-center text-sm text-muted">Loading...</div>}>
+        <VerifyEmailForm />
+      </Suspense>
+    </AuthShell>
   )
 }
