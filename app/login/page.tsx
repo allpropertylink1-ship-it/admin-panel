@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Eye, EyeOff } from "@/components/ui/icons";
 
-const HERO_IMAGE =
+const HERO_IMAGE_MOBILE =
+  "https://www.allpropertylink.co.ke/hero/mobile/verified-agents.jpg";
+const HERO_IMAGE_DESKTOP =
   "https://www.allpropertylink.co.ke/hero/desktop/verified-agents.jpg";
+const HERO_OVERLAY =
+  "linear-gradient(rgba(10, 21, 25, 0.8), rgba(10, 21, 25, 0.65))";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,20 +40,20 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-[100dvh] items-center justify-center bg-primary p-4">
-      {/* Hero image from the main site, matching the homepage hero carousel */}
+      {/* Hero images from the main site, matching the homepage hero carousel */}
       <div
         aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `linear-gradient(rgba(10, 21, 25, 0.8), rgba(10, 21, 25, 0.65)), url("${HERO_IMAGE}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
+        className="absolute inset-0 bg-cover bg-center md:hidden"
+        style={{ backgroundImage: `${HERO_OVERLAY}, url("${HERO_IMAGE_MOBILE}")` }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 hidden bg-cover bg-center md:block"
+        style={{ backgroundImage: `${HERO_OVERLAY}, url("${HERO_IMAGE_DESKTOP}")` }}
       />
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="rounded-2xl border border-line bg-surface p-8 shadow-2xl shadow-black/30">
+        <div className="rounded-2xl border border-line bg-surface p-6 shadow-2xl shadow-black/30 sm:p-8">
           <div className="mb-6 flex items-center justify-center gap-2">
             <img
               src="/logos/logo-mark.png"
@@ -91,7 +95,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 required
                 autoFocus
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
 
@@ -111,7 +115,7 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   required
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-11 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 pr-11 text-base text-text placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
                 <button
                   type="button"
@@ -134,7 +138,7 @@ export default function LoginPage() {
                   name="rememberMe"
                   type="checkbox"
                   defaultChecked={true}
-                  className="h-4 w-4 rounded border-line text-primary focus:ring-primary/40"
+                  className="h-4 w-4 rounded border-line accent-primary focus:ring-primary/40"
                 />
                 Remember me
               </label>

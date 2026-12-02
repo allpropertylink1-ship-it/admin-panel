@@ -33,6 +33,9 @@
   --color-error: #BA1A1A;
   --color-error-50: #FFF5F4;
   --color-muted: var(--color-muted);
+  --color-line: var(--color-line);
+  --color-text: var(--color-text);
+  --color-primary-dark: var(--color-primary-dark);
   --color-border: var(--color-line);
   --color-card: var(--color-surface);
   --color-input: var(--color-surface);
