@@ -44,14 +44,12 @@ export default function LoginPage() {
         }}
       />
       <div className="relative z-10 w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-10 items-center justify-center rounded-2xl bg-white px-5 shadow-lg shadow-black/20">
-            <img
-              src="/logos/logo.png"
-              alt="All Property Link"
-              className="h-9 w-auto"
-            />
-          </div>
+        <div className="mb-8 flex justify-center">
+          <img
+            src="/logos/logo.png"
+            alt="All Property Link"
+            className="h-10 w-auto"
+          />
         </div>
 
         <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm shadow-black/10">
