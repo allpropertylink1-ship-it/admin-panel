@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
@@ -9,12 +9,14 @@ import {
   Eye, Globe, GlobeOff,
   AlertCircle, Building2,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { ListFreshness } from "@/components/shared/ListFreshness"
 import { PropertyFilters } from "./PropertyFilters"
 import { PropertyModal } from "./PropertyModal"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
+
 import type { Property, PropertiesResponse } from "./types"
 
 const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
@@ -36,9 +38,164 @@ const purposeTabs = [
   { key: "LAND", label: "Land", purpose: "", type: "LAND" },
 ] as const
 
-const propertyColumns = [
-  { width: "w-48" }, { width: "w-24" }, { width: "w-20" }, { width: "w-24" }, { width: "w-28" }, { width: "w-20" }, { width: "w-12" }, { width: "w-24" },
+const propertyColumns: ColumnDef<any, Property>[] = [
+  {
+    accessorKey: "title",
+    id: "title",
+    header: "Title",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <p className="max-w-xs truncate text-sm font-medium text-foreground" title={row.original.title}>
+        {row.original.title}
+      </p>
+    ),
+    size: 200,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "price",
+    id: "price",
+    header: "Price",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <span className="whitespace-nowrap text-sm font-medium text-foreground">{formatRange(row.original)}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "type",
+    id: "type",
+    header: "Type",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
+        <span className="text-sm text-muted">{typeLabel(row.original.propertyType)}</span>
+        {purposeBadge(row.original.listingPurpose)}
+        {landBadge(row.original.propertyType)}
+        {multiUnitBadge(row.original)}
+      </div>
+    ),
+    size: 160,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "city",
+    id: "city",
+    header: "City",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <span className="text-sm text-muted">{row.original.city}</span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "agent",
+    id: "agent",
+    header: "Agent",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <span className="text-sm text-muted">
+        {row.original.agent ? `${row.original.agent.firstName} ${row.original.agent.lastName}` : "—"}
+      </span>
+    ),
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "moderationStatus",
+    id: "moderationStatus",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, Property> }) => {
+      const p = row.original
+      const statusStyle = statusConfig[p.moderationStatus] || statusConfig.DRAFT
+      return (
+        <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", statusStyle.bg, statusStyle.text)}>
+          {statusStyle.label}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "isPublished",
+    id: "isPublished",
+    header: "Published",
+    cell: ({ row }: { row: Row<any, Property> }) => (
+      <span className="text-center">
+        {row.original.isPublished ? (
+          <Globe size={16} className="mx-auto text-green-600" />
+        ) : (
+          <GlobeOff size={16} className="mx-auto text-muted/50" />
+        )}
+      </span>
+    ),
+    size: 80,
+    enableSorting: false,
+    enableHiding: true,
+  },
 ]
+
+function formatPrice(price: number | null, currency: string, listingPurpose?: string | null) {
+  if (price == null) return "—"
+  const formatted = new Intl.NumberFormat("en-KE", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+  }).format(price)
+  if (listingPurpose === "FOR_RENT_SHORT_TERM") return `${formatted}/night`
+  if (listingPurpose === "FOR_RENT_LONG_TERM") return `${formatted}/month`
+  return formatted
+}
+
+function formatRange(p: Property) {
+  if (!p.hasMultipleUnits || !p.units || p.units.length === 0) {
+    return formatPrice(p.price, p.currency, p.listingPurpose)
+  }
+  const prices = p.units
+    .map((u) => (typeof u.price === "number" ? u.price : Number(u.price)))
+    .filter((n) => Number.isFinite(n) && n > 0)
+  if (prices.length === 0) return formatPrice(p.price, p.currency, p.listingPurpose)
+  const min = Math.min(...prices)
+  const max = Math.max(...prices)
+  const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: p.currency, minimumFractionDigits: 0 }).format(n)
+  return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`
+}
+
+function multiUnitBadge(p: Property) {
+  if (!p.hasMultipleUnits) return null
+  const n = p.units?.length ?? 0
+  return (
+    <span className="ml-1.5 rounded-full bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+      Multi-unit{n > 0 ? ` (${n})` : ""}
+    </span>
+  )
+}
+
+function typeLabel(type: string) {
+  return type.charAt(0) + type.slice(1).toLowerCase()
+}
+
+function purposeBadge(purpose: string | null | undefined) {
+  if (!purpose) return null
+  return (
+    <span className="ml-1.5 rounded-full bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+      {purpose === "FOR_RENT_SHORT_TERM" ? "Airbnb" : purpose === "FOR_RENT_LONG_TERM" ? "Rent" : "Sale"}
+    </span>
+  )
+}
+
+function landBadge(type: string) {
+  if (type !== "LAND") return null
+  return (
+    <span className="ml-1.5 rounded-full bg-teal/10 px-1.5 py-0.5 text-[10px] font-medium text-teal-700">
+      Land & Plots
+    </span>
+  )
+}
 
 export default function PropertiesPage() {
   const [properties, setProperties] = useState<Property[]>([])
@@ -121,9 +278,6 @@ export default function PropertiesPage() {
     setActiveTab(tabKey)
     const tab = purposeTabs.find(t => t.key === tabKey)
     if (tab) {
-      // Tabs own the purpose dimension only — never wipe an independent
-      // type select (e.g. HOUSE + For Sale). LAND is the exception: it owns
-      // the type dimension, and leaving it restores the previous type.
       setPurposeFilter(tab.purpose)
       if (tab.type) {
         setTypeFilter(tab.type)
@@ -149,64 +303,6 @@ export default function PropertiesPage() {
 
   function openPropertyDetail(prop: Property) {
     setSelectedProperty(prop)
-  }
-
-  function formatPrice(price: number | null, currency: string, listingPurpose?: string | null) {
-    if (price == null) return "—"
-    const formatted = new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 0,
-    }).format(price)
-    if (listingPurpose === "FOR_RENT_SHORT_TERM") return `${formatted}/night`
-    if (listingPurpose === "FOR_RENT_LONG_TERM") return `${formatted}/month`
-    return formatted
-  }
-
-  function formatRange(p: Property) {
-    if (!p.hasMultipleUnits || !p.units || p.units.length === 0) {
-      return formatPrice(p.price, p.currency, p.listingPurpose)
-    }
-    const prices = p.units
-      .map((u) => (typeof u.price === "number" ? u.price : Number(u.price)))
-      .filter((n) => Number.isFinite(n) && n > 0)
-    if (prices.length === 0) return formatPrice(p.price, p.currency, p.listingPurpose)
-    const min = Math.min(...prices)
-    const max = Math.max(...prices)
-    const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: p.currency, minimumFractionDigits: 0 }).format(n)
-    return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`
-  }
-
-  function multiUnitBadge(p: Property) {
-    if (!p.hasMultipleUnits) return null
-    const n = p.units?.length ?? 0
-    return (
-      <span className="ml-1.5 rounded-full bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
-        Multi-unit{n > 0 ? ` (${n})` : ""}
-      </span>
-    )
-  }
-
-  function typeLabel(type: string) {
-    return type.charAt(0) + type.slice(1).toLowerCase()
-  }
-
-  function purposeBadge(purpose: string | null | undefined) {
-    if (!purpose) return null
-    return (
-      <span className="ml-1.5 rounded-full bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-        {purpose === "FOR_RENT_SHORT_TERM" ? "Airbnb" : purpose === "FOR_RENT_LONG_TERM" ? "Rent" : "Sale"}
-      </span>
-    )
-  }
-
-  function landBadge(type: string) {
-    if (type !== "LAND") return null
-    return (
-      <span className="ml-1.5 rounded-full bg-teal/10 px-1.5 py-0.5 text-[10px] font-medium text-teal-700">
-        Land & Plots
-      </span>
-    )
   }
 
   return (
@@ -285,127 +381,48 @@ export default function PropertiesPage() {
           </div>
         )}
 
-        {loading ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3.5 text-left">
-                    <input type="checkbox"
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Price</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">City</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Agent</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted">Published</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                <TableSkeleton columns={propertyColumns} />
-              </tbody>
-            </table>
-          </div>
-        ) : properties.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted">
-            <Building2 size={48} className="mb-3 opacity-30" />
-            <p className="text-sm font-medium text-foreground/60">No properties found</p>
-            <p className="mt-1 text-xs text-muted/60">Try adjusting your search or filter</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3.5 text-left">
-                    <input type="checkbox"
-                      checked={properties.length > 0 && selectedIds.length === properties.length}
-                      onChange={() => {
-                        if (selectedIds.length === properties.length) { setSelectedIds([]) }
-                        else { setSelectedIds(properties.map(p => p.id)) }
-                      }}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Price</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">City</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Agent</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted">Published</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {properties.map((p) => {
-                  const statusStyle = statusConfig[p.moderationStatus] || statusConfig.DRAFT
-                  return (
-                    <tr key={p.id} onClick={() => openPropertyDetail(p)}
-                      className={cn("cursor-pointer transition-colors hover:bg-gray-50/60", selectedIds.includes(p.id) && "bg-primary/5")}>
-                      <td className="w-10 px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox"
-                          checked={selectedIds.includes(p.id)}
-                          onChange={() => setSelectedIds(prev => prev.includes(p.id) ? prev.filter(id => id !== p.id) : [...prev, p.id])}
-                          className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="max-w-xs truncate text-sm font-medium text-foreground" title={p.title}>{p.title}</p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-foreground">{formatRange(p)}</td>
-                      <td className="px-4 py-3 flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm text-muted">{typeLabel(p.propertyType)}</span>
-                        {purposeBadge(p.listingPurpose)}
-                        {landBadge(p.propertyType)}
-                        {multiUnitBadge(p)}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-muted">{p.city}</td>
-                      <td className="px-4 py-3 text-sm text-muted">
-                        {p.agent ? `${p.agent.firstName} ${p.agent.lastName}` : <span className="italic text-muted/50">—</span>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", statusStyle.bg, statusStyle.text)}>
-                          {statusStyle.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        {p.isPublished ? (
-                        <Globe size={16} className="mx-auto text-green-600" />
-                      ) : (
-                        <GlobeOff size={16} className="mx-auto text-muted/50" />
-                      )}
-                      </td>
-                      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => openPropertyDetail(p)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors">
-                            <Eye size={13} />
-                            View
-                          </button>
-                          <Link
-                            href={`${process.env.NEXT_PUBLIC_SITE_URL || "https://allpropertylink.co.ke"}/properties/${encodeURIComponent((p.city || "kenya").toLowerCase())}/${p.slug}`}
-                            target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors">
-                            <Globe size={13} />
-                            Site
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <AdminDataGrid
+          data={properties}
+          columns={propertyColumns as any}
+          totalCount={total}
+          page={page}
+          pageSize={limit}
+          onPageChange={setPage}
+          enableSelection
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          loading={loading}
+          emptyMessage="No properties found"
+          showSearch={false}
+          actions={({ row }) => {
+            const p = row.original
+            return (
+              <>
+                <button
+                  onClick={() => openPropertyDetail(p)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-foreground hover:bg-gray-50 transition-colors"
+                >
+                  <Eye size={13} className="shrink-0" />
+                  View
+                </button>
+                <Separator orient="vertical" className="my-1.5" />
+                <a
+                  href={`${process.env.NEXT_PUBLIC_SITE_URL || "https://allpropertylink.com"}/properties/${encodeURIComponent((p.city || "kenya").toLowerCase())}/${p.slug}`}
+                  target="_blank" rel="noopener noreferrer"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-primary hover:bg-primary/5 transition-colors"
+                >
+                  <Globe size={13} className="shrink-0" />
+                  Site
+                </a>
+              </>
+            )
+          }}
+        />
 
         {totalPages > 1 && (
-          <TablePagination page={page} totalPages={totalPages} total={total} pageSize={limit} onPageChange={setPage} />
+          <div className="mt-4 flex justify-end">
+            {/* Pagination handled inside AdminDataGrid footer */}
+          </div>
         )}
 
         <BulkActionsBar

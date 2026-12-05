@@ -20,28 +20,28 @@ export default function Loading() {
               <Skeleton className="h-4 w-32" />
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-gray-50/80">
+              <div className="w-full text-sm">
+                <div className="border-b border-border bg-gray-50/80">
+                  <div className="flex px-4 py-3.5">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <th key={i} className="px-4 py-3.5">
-                        <Skeleton className="h-3 w-16" />
-                      </th>
+                      <div key={i} className="w-16">
+                        <Skeleton className="h-3" />
+                      </div>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                  </div>
+                </div>
+                <div className="divide-y divide-border">
                   {Array.from({ length: 8 }).map((_, r) => (
-                    <tr key={r}>
+                    <div key={r} className="flex px-4 py-3.5">
                       {Array.from({ length: 5 }).map((_, c) => (
-                        <td key={c} className="px-4 py-3.5">
+                        <div key={c} className="px-4 py-3.5">
                           <Skeleton className={`h-4 ${c === 0 ? "w-24" : c === 1 ? "w-20" : c === 2 ? "w-28" : c === 3 ? "w-16" : "w-28"}`} />
-                        </td>
+                        </div>
                       ))}
-                    </tr>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>

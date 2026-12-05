@@ -6,11 +6,13 @@ import { api, clearApiCache } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { Search, X, Receipt, Banknote, CheckCircle, XCircle, Loader2, AlertCircle } from "@/components/ui/icons"
 import { BulkActionsBar } from "@/components/BulkActionsBar"
-import { TablePagination } from "@/components/shared/TablePagination"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { ListFreshness } from "@/components/shared/ListFreshness"
 import { PermissionGuard } from "@/components/PermissionGuard"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
+
 import type { Claim } from "./types"
 
 const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0 }).format(n)
@@ -27,6 +29,86 @@ const statusBadge = (status: string) => {
   }
   return cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", colors[status] ?? "bg-gray-100 text-gray-600")
 }
+
+const claimColumns: ColumnDef<any, Claim>[] = [
+  {
+    accessorKey: "aplAgent",
+    id: "aplAgent",
+    header: "APL Representative",
+    cell: ({ row }: { row: Row<any, Claim> }) => {
+      const c = row.original
+      return (
+        <div>
+          <p className="font-medium">{c.aplAgent.fullName}</p>
+          <p className="text-xs text-muted font-mono">{c.aplAgent.agentCode}</p>
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "referredUser",
+    id: "referredUser",
+    header: "Claimed for",
+    cell: ({ row }: { row: Row<any, Claim> }) => {
+      const c = row.original
+      return (
+        <div className="max-w-[200px]">
+          <p className="truncate text-sm">{c.referredUser ? `${c.referredUser.firstName} ${c.referredUser.lastName}` : "—"}</p>
+          <p className="text-xs text-muted">{c.claimType.replace(/_/g, " ")}</p>
+        </div>
+      )
+    },
+    size: 160,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "amount",
+    id: "amount",
+    header: "Amount",
+    cell: ({ row }: { row: Row<any, Claim> }) => {
+      const c = row.original
+      return (
+        <div className="text-right font-medium">
+          {fmt(c.amount)}
+          {c.adminModifiedAmount && (
+            <p className="text-[10px] text-muted line-through">{fmt(c.adminModifiedAmount)} proposed</p>
+          )}
+        </div>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-right" },
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, Claim> }) => (
+      <span className={statusBadge(row.original.status)}>{statusLabels[row.original.status] || row.original.status}</span>
+    ),
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Date",
+    cell: ({ row }: { row: Row<any, Claim> }) => (
+      <span className="text-xs text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function ClaimsPage() {
   const [claims, setClaims] = useState<Claim[]>([])
@@ -216,80 +298,37 @@ export default function ClaimsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            {loading ? (
-              <table className="w-full">
-                <tbody>
-                  <TableSkeleton columns={[
-                    { width: "w-16" }, { width: "w-32" }, { width: "w-20" }, { width: "w-16" }, { width: "w-20" }
-                  ]} rows={6} />
-                </tbody>
-              </table>
-            ) : claims.length === 0 ? (
-              <div className="flex flex-col items-center py-16">
-                <Receipt size={40} className="opacity-30 text-muted" />
-                <p className="mt-3 text-sm text-muted">{debouncedSearch || statusFilter ? "No claims match your filters." : "No claims yet."}</p>
-              </div>
-            ) : (
-              <table className="w-full min-w-[700px] text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-gray-50/80 text-xs font-semibold uppercase tracking-wider text-muted">
-                    <th className="px-4 py-3 w-10">
-                      {claims && claims.length > 0 && (
-                        <input type="checkbox" checked={selectedIds.length === claims.length} onChange={(e) => setSelectedIds(e.target.checked ? claims.map(c => c.id) : [])}
-                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
-                      )}
-                    </th>
-                    <th className="px-4 py-3 text-left">APL Representative</th>
-                    <th className="px-4 py-3 text-left">Claimed for</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                    <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-left">Date</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {claims.map((c) => (
-                    <tr key={c.id} className={cn("hover:bg-gray-50/50", selectedIds.includes(c.id) && "bg-primary/5")}>
-                      <td className="px-4 py-3 w-10">
-                        <input type="checkbox" checked={selectedIds.includes(c.id)} onChange={(e) => setSelectedIds(e.target.checked ? [...selectedIds, c.id] : selectedIds.filter(id => id !== c.id))}
-                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium">{c.aplAgent.fullName}</p>
-                        <p className="text-xs text-muted font-mono">{c.aplAgent.agentCode}</p>
-                      </td>
-                      <td className="px-4 py-3 max-w-[200px]">
-                        <p className="truncate text-sm">{c.referredUser ? `${c.referredUser.firstName} ${c.referredUser.lastName}` : "—"}</p>
-                        <p className="text-xs text-muted">{c.claimType.replace(/_/g, " ")}</p>
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium">
-                        {fmt(c.amount)}
-                        {c.adminModifiedAmount && (
-                          <p className="text-[10px] text-muted line-through">{fmt(c.adminModifiedAmount)} proposed</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-center"><span className={statusBadge(c.status)}>{statusLabels[c.status] || c.status}</span></td>
-                      <td className="px-4 py-3 text-xs text-muted">{new Date(c.createdAt).toLocaleDateString()}</td>
-                      <td className="px-4 py-3 text-right">
-                        {(c.status === "PENDING" || c.status === "AWAITING_AGENT_ACCEPTANCE") ? (
-                          <button onClick={() => { setReviewModal(c); setReviewNotes(c.adminNotes || ""); setModifiedAmount(c.adminModifiedAmount ? String(c.adminModifiedAmount) : "") }}
-                            className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-all inline-flex items-center gap-1.5"
-                          >Review</button>
-                        ) : (
-                          <span className="text-xs text-muted">&mdash;</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          {totalPages > 1 && (
-            <TablePagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
-          )}
+          <AdminDataGrid
+            data={claims}
+            columns={claimColumns as any}
+            totalCount={total}
+            page={page}
+            pageSize={20}
+            onPageChange={setPage}
+            enableSelection
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            loading={loading}
+            emptyMessage={debouncedSearch || statusFilter ? "No claims match your filters." : "No claims yet."}
+            showSearch={false}
+            actions={({ row }) => {
+              const c = row.original
+              return (
+                <>
+                  {(c.status === "PENDING" || c.status === "AWAITING_AGENT_ACCEPTANCE") ? (
+                    <button
+                      onClick={() => { setReviewModal(c); setReviewNotes(c.adminNotes || ""); setModifiedAmount(c.adminModifiedAmount ? String(c.adminModifiedAmount) : "") }}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-all inline-flex"
+                    >
+                      Review
+                    </button>
+                  ) : (
+                    <span className="text-xs text-muted">&mdash;</span>
+                  )}
+                </>
+              )
+            }}
+          />
 
           <BulkActionsBar
             selectedIds={selectedIds}

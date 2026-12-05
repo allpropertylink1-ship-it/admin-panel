@@ -2,6 +2,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { DashboardHeader, SidebarProvider } from "@/components/DashboardHeader";
 import { BottomNav } from "@/components/BottomNav";
+import { Toaster } from "@/components/ui/toaster";
 
 export default function DashboardLayout({
   children,
@@ -21,6 +22,7 @@ export default function DashboardLayout({
           </div>
         </div>
         <BottomNav />
+        <Toaster />
       </SidebarProvider>
     </AuthGate>
   );

@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { AlertCircle, Loader2, Plus, Pencil, Trash2 } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface BlogCategory {
   id: string
@@ -12,6 +15,69 @@ interface BlogCategory {
   color: string | null
   _count: { posts: number }
 }
+
+const categoryColumns: ColumnDef<any, BlogCategory>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }: { row: Row<any, BlogCategory> }) => {
+      const c = row.original
+      return (
+        <div>
+          <p className="text-sm font-medium text-foreground">{c.name}</p>
+          {c.description && <p className="max-w-xs truncate text-xs text-muted/70" title={c.description}>{c.description}</p>}
+        </div>
+      )
+    },
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "slug",
+    id: "slug",
+    header: "Slug",
+    cell: ({ row }: { row: Row<any, BlogCategory> }) => (
+      <span className="text-xs text-muted">{row.original.slug}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "color",
+    id: "color",
+    header: "Color",
+    cell: ({ row }: { row: Row<any, BlogCategory> }) => {
+      const c = row.original
+      const colorVariant = c.color
+        ? `border-${c.color}/30 bg-${c.color}/10 text-${c.color}`
+        : "border-border bg-gray-50 text-muted"
+      return (
+        <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium border ${colorVariant}`}>
+          {c.color || "—"}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "posts",
+    id: "posts",
+    header: "Posts",
+    cell: ({ row }: { row: Row<any, BlogCategory> }) => (
+      <span className="text-sm text-muted tabular-nums">{row.original._count.posts}</span>
+    ),
+    size: 80,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+]
 
 export default function BlogCategoriesPage() {
   const [categories, setCategories] = useState<BlogCategory[]>([])
@@ -122,71 +188,43 @@ export default function BlogCategoriesPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : categories.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <p className="text-sm font-medium text-foreground/60">No categories yet</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Slug</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Color</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Posts</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {categories.map((c) => (
-                  <tr key={c.id} className="transition-colors hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-foreground">{c.name}</p>
-                      {c.description && <p className="max-w-xs truncate text-xs text-muted/70" title={c.description}>{c.description}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted">{c.slug}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium border ${
-                          c.color ? `border-${c.color}/30 bg-${c.color}/10 text-${c.color}` : "border-border bg-gray-50 text-muted"
-                        }`}
-                      >
-                        {c.color || "—"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted tabular-nums">{c._count.posts}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => openEdit(c)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          <Pencil size={13} />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(c.id)}
-                          disabled={actionLoading === c.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                        >
-                          <Trash2 size={13} />
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <AdminDataGrid
+        data={categories}
+        columns={categoryColumns as any}
+        totalCount={categories.length}
+        page={1}
+        pageSize={categories.length}
+        onPageChange={() => {}}
+        enableSelection={false}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        loading={loading}
+        emptyMessage="No categories yet"
+        showSearch={false}
+        actions={({ row }) => {
+          const c = row.original
+          return (
+            <>
+              <button
+                onClick={() => openEdit(c)}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Pencil size={13} />
+                Edit
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              <button
+                onClick={() => handleDelete(c.id)}
+                disabled={actionLoading === c.id}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+              >
+                <Trash2 size={13} />
+                Delete
+              </button>
+            </>
+          )
+        }}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowModal(false)}>

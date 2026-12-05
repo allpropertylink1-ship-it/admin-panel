@@ -24,29 +24,29 @@ export default function Loading() {
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-gray-50/80">
+              <div className="w-full">
+                <div className="border-b border-border bg-gray-50/80">
+                  <div className="flex px-4 py-3.5">
                     {Array.from({ length: 8 }).map((_, i) => (
-                      <th key={i} className="px-4 py-3.5">
-                        <Skeleton className="h-3 w-16" />
-                      </th>
+                      <div key={i} className="w-16">
+                        <Skeleton className="h-3" />
+                      </div>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </div>
+                </div>
+                <div className="">
                   {Array.from({ length: 6 }).map((_, r) => (
-                    <tr key={r} className="animate-pulse border-b border-border">
-                      <td className="w-10 px-2 py-3"><Skeleton className="h-4 w-4 rounded" /></td>
+                    <div key={r} className="flex px-4 py-3 animate-pulse border-b border-border">
+                      <div className="w-10"><Skeleton className="h-4 w-4 rounded" /></div>
                       {Array.from({ length: 6 }).map((_, c) => (
-                        <td key={c} className="px-4 py-3">
+                        <div key={c} className="px-4 py-3">
                           <Skeleton className={`h-4 rounded ${c === 0 ? "w-48" : c === 1 ? "w-24" : c === 5 ? "w-20 ml-auto" : "w-20"}`} />
-                        </td>
+                        </div>
                       ))}
-                    </tr>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>

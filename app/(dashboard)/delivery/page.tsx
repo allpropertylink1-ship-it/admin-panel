@@ -7,8 +7,8 @@ import {
   AlertCircle, Bell, CheckCircle2, Clock, Mail, Phone,
   RefreshCw, Search, TrendingUp, XCircle,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface ChannelStats {
   total: number
@@ -260,7 +260,23 @@ export default function DeliveryPage() {
         </div>
 
         {logsLoading ? (
-          <TableSkeleton columns={logColumns} rows={5} />
+          <div className="space-y-3 px-5 py-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3 px-5 py-3 border-b border-border">
+                <div className="shrink-0">
+                  <Skeleton className="h-16 w-16 rounded-full" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-3 w-48" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="h-5 w-16 rounded-full" />
+                <span className="shrink-0 text-[11px] text-muted tabular-nums">
+                  <Skeleton className="h-4 w-20" />
+                </span>
+              </div>
+            ))}
+          </div>
         ) : tab === "sms" ? (
           <>
             {(sms?.logs.length ?? 0) === 0 ? (
@@ -284,7 +300,29 @@ export default function DeliveryPage() {
               </div>
             )}
             {sms && sms.totalPages > 1 && (
-              <TablePagination page={sms.page} totalPages={sms.totalPages} total={sms.total} pageSize={15} onPageChange={setPage} />
+              <div className="flex items-center justify-between px-5 py-3 border-t border-border">
+                <span className="text-xs text-muted">
+                  Showing page {sms.page} of {sms.totalPages}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={sms.page === 1}
+                    onClick={() => setPage(sms.page - 1)}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={sms.page >= sms.totalPages}
+                    onClick={() => setPage(sms.page + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
             )}
           </>
         ) : (
@@ -308,7 +346,29 @@ export default function DeliveryPage() {
               </div>
             )}
             {email && email.totalPages > 1 && (
-              <TablePagination page={email.page} totalPages={email.totalPages} total={email.total} pageSize={15} onPageChange={setPage} />
+              <div className="flex items-center justify-between px-5 py-3 border-t border-border">
+                <span className="text-xs text-muted">
+                  Showing page {email.page} of {email.totalPages}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={email.page === 1}
+                    onClick={() => setPage(email.page - 1)}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={email.page >= email.totalPages}
+                    onClick={() => setPage(email.page + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
             )}
           </>
         )}

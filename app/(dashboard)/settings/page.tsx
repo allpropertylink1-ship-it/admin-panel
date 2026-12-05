@@ -1,8 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid";
+import type { Row } from "@tanstack/react-table";
 import {
   Save,
   Globe,
@@ -273,7 +275,7 @@ export default function SettingsPage() {
       }
       // Main site lives on www; the admin panel lives on admin. Do not derive
       // from NEXT_PUBLIC vars (they may be unset) — hardcode the canonical host.
-      const mainOrigin = "https://www.allpropertylink.co.ke";
+      const mainOrigin = "https://www.allpropertylink.com";
       window.open(
         `${mainOrigin}/api/bypass?token=${encodeURIComponent(data.token)}`,
         "_blank",
@@ -544,67 +546,69 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                  <th className="border-b border-border px-3 py-2">Account type</th>
-                  {CHANNELS.map((channel) => (
-                    <th key={channel} className="border-b border-border px-3 py-2 text-center">
-                      <div className="flex flex-col items-center gap-1">
-                        {CHANNEL_LABELS[channel]}
-                        <button
-                          type="button"
-                          disabled={!canWrite}
-                          onClick={() =>
-                            toggleAllChannel(
-                              channel,
-                              CATEGORY_ORDER.some(
-                                (cat) => form.notificationPolicy?.[cat]?.[channel] === false
-                              )
-                            )
-                          }
-                          className="rounded-md border border-border bg-background px-2 py-0.5 text-[10px] font-medium text-muted hover:border-primary/40 hover:text-foreground transition-all disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Toggle all
-                        </button>
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {CATEGORY_ORDER.map((cat) => (
-                  <tr key={cat} className="border-b border-border">
-                    <td className="border-b border-border px-3 py-2 font-medium text-foreground">
-                      {CATEGORY_LABELS[cat]}
-                    </td>
-                    {CHANNELS.map((channel) => {
-                      const on = form.notificationPolicy?.[cat]?.[channel] !== false;
-                      return (
-                        <td key={channel} className="border-b border-border px-3 py-2 text-center">
-                          <button
-                            type="button"
-                            disabled={!canWrite}
-                            aria-pressed={on}
-                            onClick={() => updatePolicy(cat, channel, !on)}
-                            className={cn(
-                              "rounded-full px-4 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50",
-                              on
-                                ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                : "bg-gray-100 text-muted ring-1 ring-border hover:border-error/40"
-                            )}
-                          >
-                            {on ? "On" : "Off"}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AdminDataGrid
+            data={CATEGORY_ORDER}
+            columns={(function () {
+              const cols: any[] = [
+                {
+                  accessorKey: "category",
+                  id: "category",
+                  header: "Account type",
+                  cell: ({ row }: { row: Row<any, any> }) => (
+                    <span className="font-medium text-foreground">
+                      {CATEGORY_LABELS[row.original]}
+                    </span>
+                  ),
+                  size: 120,
+                  enableSorting: false,
+                  enableHiding: false,
+                },
+              ];
+              for (const channel of CHANNELS) {
+                cols.push({
+                  accessorKey: channel,
+                  id: channel,
+                  header: CHANNEL_LABELS[channel],
+                  cell: ({ row }: { row: Row<any, any> }) => {
+                    const cat = row.original;
+                    const on =
+                      form.notificationPolicy?.[cat]?.[channel] !== false;
+                    return (
+                      <button
+                        type="button"
+                        disabled={!canWrite}
+                        aria-pressed={on}
+                        onClick={() => updatePolicy(cat, channel, !on)}
+                        className={cn(
+                          "rounded-full px-4 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50",
+                          on
+                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                            : "bg-gray-100 text-muted ring-1 ring-border hover:border-error/40"
+                        )}
+                      >
+                        {on ? "On" : "Off"}
+                      </button>
+                    );
+                  },
+                  size: 100,
+                  enableSorting: false,
+                  enableHiding: true,
+                  meta: { cellClassName: "text-center" },
+                });
+              }
+              return cols;
+            })()}
+            totalCount={CATEGORY_ORDER.length}
+            page={1}
+            pageSize={CATEGORY_ORDER.length}
+            onPageChange={() => {}}
+            enableSelection={false}
+            selectedIds={[]}
+            onSelectionChange={() => {}}
+            loading={loading}
+            emptyMessage="No notification channels configured."
+            showSearch={false}
+          />
         </SectionCard>
 
         <div className="flex justify-end">

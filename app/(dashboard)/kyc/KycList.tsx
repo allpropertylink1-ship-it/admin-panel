@@ -2,13 +2,13 @@
 
 import { Search, X, Shield, FileText } from "@/components/ui/icons"
 import { KycDocThumbnail } from "./KycDocThumbnail"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { ListFreshness } from "@/components/shared/ListFreshness"
 import { cn, isValidUrl } from "@/lib/utils"
 import { absUpload } from "@/lib/img";
 import { FILTERS, docLabels, userTypeLabels, userTypeList, timeAgo, initials, Skeleton, EmptyState, DocStatusBadge, ImgWithFallback, UserTypeBadge } from "./utils"
 import type { KycDocument } from "./types"
+import { Button } from "@/components/ui/button"
 
 interface KycListProps {
   docs: KycDocument[]
@@ -267,7 +267,29 @@ export default function KycList({
         })}
       </div>
 
-      <TablePagination page={page} totalPages={totalPages} total={total} pageSize={50} onPageChange={onPageChange} />
+      <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+        <span className="text-xs text-muted">
+          Showing page {page} of {totalPages}
+        </span>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page === 1}
+            onClick={() => onPageChange(Math.max(1, page - 1))}
+          >
+            Prev
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages || totalPages === 0}
+            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

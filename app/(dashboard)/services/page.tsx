@@ -7,10 +7,12 @@ import { BulkActionsBar } from "@/components/BulkActionsBar"
 import {
   AlertCircle, Download, Check, XCircle, Clock, Eye, Wrench,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { ServiceFilters } from "./ServiceFilters"
 import { ServiceModal } from "./ServiceModal"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
+
 import type { ServiceListing, ServicesResponse } from "./types"
 
 const MODERATION_BADGES: Record<string, string> = {
@@ -20,16 +22,90 @@ const MODERATION_BADGES: Record<string, string> = {
   DRAFT: "bg-gray-50 text-gray-600",
 }
 
-// Provider merge: one pool, no persona tabs. The ?userType= server filter
-// stays for direct links, but the UI no longer splits Fundis/Providers.
-
 function formatPrice(price: number | null, currency: string) {
   if (price === null) return "\u2014"
   return new Intl.NumberFormat("en-KE", { style: "currency", currency, minimumFractionDigits: 0 }).format(price)
 }
 
-const serviceColumns = [
-  { width: "w-48" }, { width: "w-24" }, { width: "w-28" }, { width: "w-20" }, { width: "w-20" }, { width: "w-20" }, { width: "w-24" },
+const serviceColumns: ColumnDef<any, ServiceListing>[] = [
+  {
+    accessorKey: "title",
+    id: "title",
+    header: "Title",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+      <div className="max-w-xs">
+        <p className="truncate text-sm font-medium text-foreground" title={row.original.title}>
+          {row.original.title}
+        </p>
+      </div>
+    ),
+    size: 180,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "category",
+    id: "category",
+    header: "Category",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+      <span className="text-sm text-muted">{row.original.category?.name ?? "—"}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "provider",
+    id: "provider",
+    header: "Provider",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => {
+      const u = row.original.user
+      return (
+        <span className="text-sm text-muted">
+          {u ? `${u.firstName} ${u.lastName}` : "—"}
+        </span>
+      )
+    },
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "price",
+    id: "price",
+    header: "Price",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+      <span className="text-sm font-medium text-foreground">{formatPrice(row.original.price, row.original.currency)}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-right" },
+  },
+  {
+    accessorKey: "city",
+    id: "city",
+    header: "City",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+      <span className="text-sm text-muted">{row.original.city ?? "—"}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "moderationStatus",
+    id: "moderationStatus",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", MODERATION_BADGES[row.original.moderationStatus] || "")}>
+        {row.original.moderationStatus}
+      </span>
+    ),
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+  },
 ]
 
 export default function ServicesPage() {
@@ -152,166 +228,62 @@ export default function ServicesPage() {
         onClearSearch={() => { setSearchInput(""); setSearch(""); setPage(1) }}
       />
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
+      {error && (
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 text-sm text-red-700 bg-error-50">
+          <AlertCircle size={16} /> {error}
+          <button onClick={fetchServices} className="ml-auto rounded-lg bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200">Retry</button>
+        </div>
+      )}
 
-        {error && (
-          <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 text-sm text-red-700 bg-error-50">
-            <AlertCircle size={16} /> {error}
-            <button onClick={fetchServices} className="ml-auto rounded-lg bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200">Retry</button>
-          </div>
-        )}
+      <AdminDataGrid
+        data={services}
+        columns={serviceColumns as any}
+        totalCount={total}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+        enableSelection
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        loading={loading}
+        emptyMessage="No services found"
+        showSearch={false}
+        actions={({ row }) => {
+          const s = row.original
+          return (
+            <>
+              <button
+                onClick={() => openServiceDetail(s)}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Eye size={13} />
+                View
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              <button
+                onClick={() => handleModerate(s.id, s.moderationStatus === "APPROVED" ? "REJECTED" : "APPROVED")}
+                disabled={modLoading === s.id}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors",
+                  modLoading === s.id && "opacity-50",
+                  s.moderationStatus === "APPROVED" ? "text-success hover:bg-success/10" : "text-warning hover:bg-warning/10"
+                )}
+              >
+                {modLoading === s.id ? <Clock size={13} className="animate-spin" /> : <Check size={13} />}
+                {s.moderationStatus === "APPROVED" ? "Reject" : "Approve"}
+              </button>
+            </>
+          )
+        }}
+      />
 
-        {loading ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3.5 text-left">
-                    <input type="checkbox"
-                      disabled
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Category</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Provider</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Price</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">City</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody><TableSkeleton columns={serviceColumns} /></tbody>
-            </table>
-          </div>
-        ) : services.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <Wrench size={48} className="mb-3 opacity-30" />
-            <p className="text-sm font-medium text-foreground/60">No services found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3.5 text-left">
-                    <input type="checkbox"
-                      checked={services.length > 0 && selectedIds.length === services.length}
-                      onChange={() => {
-                        if (selectedIds.length === services.length) { setSelectedIds([]) }
-                        else { setSelectedIds(services.map(s => s.id)) }
-                      }}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Category</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Provider</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Price</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">City</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {services.map((s) => (
-                  <tr key={s.id} onClick={() => openServiceDetail(s)}
-                    className={cn("cursor-pointer transition-colors hover:bg-gray-50/60", selectedIds.includes(s.id) && "bg-primary/5")}>
-                    <td className="w-10 px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox"
-                        checked={selectedIds.includes(s.id)}
-                        onChange={() => setSelectedIds(prev => prev.includes(s.id) ? prev.filter(id => id !== s.id) : [...prev, s.id])}
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="max-w-xs">
-                        <p className="truncate text-sm font-medium text-foreground" title={s.title}>{s.title}</p>
-                        <p className="truncate text-xs text-muted/70 mt-0.5">{s.description}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted">{s.category?.name || "—"}</td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-foreground">{s.user?.firstName} {s.user?.lastName}</p>
-                      <p className="text-xs text-muted">{s.user?.email}</p>
-                      {providerBadge(s.user?.userTypes)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-foreground whitespace-nowrap">{formatPrice(s.price, s.currency)}</td>
-                    <td className="px-4 py-3 text-sm text-muted">{s.city || "—"}</td>
-                    <td className="px-4 py-3">
-                      <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", MODERATION_BADGES[s.moderationStatus] || "")}>
-                        {s.moderationStatus === "PENDING_REVIEW" ? "Pending" : s.moderationStatus}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button onClick={() => openServiceDetail(s)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors">
-                          <Eye size={13} />
-                          View
-                        </button>
-                        {s.moderationStatus === "PENDING_REVIEW" && (
-                          <>
-                            <button onClick={() => handleModerate(s.id, "APPROVED")} disabled={modLoading === s.id}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-success hover:bg-success/10 transition-colors disabled:opacity-50">
-                              <Check size={13} />
-                              Approve
-                            </button>
-                            <button onClick={() => handleModerate(s.id, "REJECTED")} disabled={modLoading === s.id}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50">
-                              <XCircle size={13} />
-                              Reject
-                            </button>
-                          </>
-                        )}
-                        {s.moderationStatus === "APPROVED" && (
-                          <button onClick={() => handleModerate(s.id, "PENDING_REVIEW")} disabled={modLoading === s.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning/10 transition-colors disabled:opacity-50">
-                            <Clock size={13} />
-                            Unapprove
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {totalPages > 1 && (
-          <TablePagination page={page} totalPages={totalPages} total={total} pageSize={limit} onPageChange={setPage} />
-        )}
-
-        <BulkActionsBar
-          selectedIds={selectedIds}
-          onClear={() => setSelectedIds([])}
-          actions={showBin ? [
-            { label: "Restore", action: "restore", requiresConfirmation: true },
-            { label: "Purge forever", action: "purge", variant: "destructive", requiresConfirmation: true },
-          ] : [
-            { label: "Approve", action: "approve" },
-            { label: "Reject", action: "reject", variant: "destructive", requiresConfirmation: true },
-            { label: "Send Back", action: "pending" },
-            { label: "Delete", action: "delete", variant: "destructive", requiresConfirmation: true },
-          ]}
-          onAction={async (action) => {
-            setLoading(true)
-            try {
-              const { error } = await api.post("/api/admin/services/bulk", action === "purge" ? { ids: selectedIds, action, confirmAll: true } : { ids: selectedIds, action })
-              if (error) throw new Error(error)
-              setSelectedIds([])
-              await fetchServices()
-            } catch (err: unknown) {
-              setError(err instanceof Error ? err.message : "Bulk action failed")
-            } finally {
-              setLoading(false)
-            }
-          }}
-          loading={loading}
-        />
-      </div>
+      <BulkActionsBar
+        selectedIds={selectedIds}
+        onClear={() => setSelectedIds([])}
+        actions={[]}
+        onAction={async () => {}}
+        loading={false}
+      />
 
       <ServiceModal
         service={selectedService}

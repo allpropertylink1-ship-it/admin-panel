@@ -8,11 +8,92 @@ import {
   AlertCircle, Loader2, Plus, Trash2, ShieldCheck, UserPlus, ChevronDown, ChevronUp, Mail, CheckCircle
 } from "@/components/ui/icons"
 import { BulkActionsBar } from "@/components/BulkActionsBar"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface Admin {
   id: string; email: string; fullName: string; role: string; createdAt: string; hasActivated: boolean
   permissions?: Record<string, { read: boolean; write: boolean }>
 }
+
+const adminColumns: ColumnDef<any, Admin>[] = [
+  {
+    accessorKey: "fullName",
+    id: "fullName",
+    header: "Name",
+    cell: ({ row }: { row: Row<any, Admin> }) => {
+      const a = row.original
+      return (
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent/20 to-accent/5 text-xs font-bold text-accent">
+            {a.fullName.charAt(0)}
+          </div>
+          <span className="font-medium text-foreground">{a.fullName}</span>
+        </div>
+      )
+    },
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: ({ row }: { row: Row<any, Admin> }) => (
+      <span className="text-muted text-xs">{row.original.email}</span>
+    ),
+    size: 180,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "role",
+    id: "role",
+    header: "Role",
+    cell: ({ row }: { row: Row<any, Admin> }) => (
+      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium",
+        row.original.role === "SUPER_ADMIN" ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"
+      )}>
+        {row.original.role}
+      </span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "permissions",
+    id: "permissions",
+    header: "Permissions",
+    cell: ({ row }: { row: Row<any, Admin> }) => {
+      const a = row.original
+      const count = a.permissions ? Object.keys(a.permissions).length : 0
+      return (
+        <span className="text-xs text-muted">
+          {count > 0 ? `${count} sections` : "—"}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Created",
+    cell: ({ row }: { row: Row<any, Admin> }) => (
+      <span className="whitespace-nowrap text-xs text-muted tabular-nums">
+        {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function AdminAccountsPage() {
   const [admins, setAdmins] = useState<Admin[]>([])
@@ -138,120 +219,55 @@ export default function AdminAccountsPage() {
             <p className="text-sm font-medium text-foreground/60">No admin accounts</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-sm">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3.5 text-left">
-                    <input type="checkbox"
-                      checked={admins.length > 0 && selectedIds.length === admins.length}
-                      onChange={() => {
-                        if (selectedIds.length === admins.length) { setSelectedIds([]) }
-                        else { setSelectedIds(admins.map(a => a.id)) }
-                      }}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </th>
-                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Name</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Email</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Role</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Permissions</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Created</th>
-                  <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {admins.map((admin) => (
-                  <tr key={admin.id} className={cn("transition-colors hover:bg-gray-50/40", selectedIds.includes(admin.id) && "bg-primary/5")}>
-                    <td className="w-10 px-2 py-3">
-                      <input type="checkbox"
-                        checked={selectedIds.includes(admin.id)}
-                        onChange={() => setSelectedIds(prev => prev.includes(admin.id) ? prev.filter(id => id !== admin.id) : [...prev, admin.id])}
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent/20 to-accent/5 text-xs font-bold text-accent">
-                          {admin.fullName.charAt(0)}
-                        </div>
-                        <span className="font-medium text-foreground">{admin.fullName}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted text-xs">{admin.email}</td>
-                    <td className="px-4 py-3">
-                      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        admin.role === "SUPER_ADMIN" ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"
-                      )}>
-                        {admin.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {admin.permissions ? (
-                        <div>
-                          <button onClick={() => setExpandedPerms(expandedPerms === admin.id ? null : admin.id)}
-                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors">
-                            {Object.keys(admin.permissions).length} sections
-                            {expandedPerms === admin.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          <AdminDataGrid
+            data={admins}
+            columns={adminColumns as any}
+            totalCount={admins.length}
+            page={1}
+            pageSize={admins.length}
+            onPageChange={() => {}}
+            enableSelection
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            loading={loading}
+            emptyMessage="No admin accounts"
+            showSearch={false}
+            actions={({ row }) => {
+              const admin = row.original
+              return (
+                <>
+                  {!admin.hasActivated && (
+                    <button onClick={() => setResendInviteTarget(admin)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/10 transition-colors"
+                    >
+                      <Mail size={13} />
+                      Resend Invite
+                    </button>
+                  )}
+                  <Separator orient="vertical" className="my-1.5" />
+                  <button onClick={() => setDeleteConfirm(admin.id)} disabled={actionLoading === admin.id}
+                    className="flex w-full items-center justify-center gap-1 rounded-lg p-1.5 text-red-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50" title="Delete">
+                    {actionLoading === admin.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  </button>
+                  {deleteConfirm === admin.id && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteConfirm(null)}>
+                      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                        <h3 className="text-base font-semibold text-foreground">Delete admin?</h3>
+                        <p className="mt-2 text-sm text-muted">Remove <strong>{admin.fullName}</strong> ({admin.email}) from admin accounts.</p>
+                        <div className="mt-5 flex justify-end gap-3">
+                          <button onClick={() => setDeleteConfirm(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-gray-50">Cancel</button>
+                          <button onClick={() => handleDelete(admin.id)} disabled={actionLoading === admin.id}
+                            className="rounded-xl bg-error px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">
+                            {actionLoading === admin.id ? "Deleting..." : "Delete"}
                           </button>
-                          {expandedPerms === admin.id && (
-                            <div className="absolute z-10 mt-1 w-56 rounded-lg border border-border bg-card p-3 shadow-lg">
-                              <div className="space-y-1.5">
-                                {Object.entries(admin.permissions).map(([key, val]) => (
-                                  <div key={key} className="flex items-center justify-between text-xs">
-                                    <span className="text-foreground capitalize">{key}</span>
-                                    <span className="flex items-center gap-2 text-muted">
-                                      {val.read && <span className="text-emerald-600 font-medium">R</span>}
-                                      {val.write && <span className="text-blue-600 font-medium">W</span>}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
                         </div>
-                      ) : (
-                        <span className="text-xs text-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted tabular-nums">
-                      {new Date(admin.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {!admin.hasActivated && (
-                          <button onClick={() => setResendInviteTarget(admin)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/10 transition-colors">
-                            <Mail size={13} />
-                            Resend Invite
-                          </button>
-                        )}
-                        <button onClick={() => setDeleteConfirm(admin.id)} disabled={actionLoading === admin.id}
-                          className="rounded-lg p-1.5 text-red-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50" title="Delete">
-                          {actionLoading === admin.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
-                        </button>
                       </div>
-                      {deleteConfirm === admin.id && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteConfirm(null)}>
-                          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-                            <h3 className="text-base font-semibold text-foreground">Delete admin?</h3>
-                            <p className="mt-2 text-sm text-muted">Remove <strong>{admin.fullName}</strong> ({admin.email}) from admin accounts.</p>
-                            <div className="mt-5 flex justify-end gap-3">
-                              <button onClick={() => setDeleteConfirm(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-gray-50">Cancel</button>
-                              <button onClick={() => handleDelete(admin.id)} disabled={actionLoading === admin.id}
-                                className="rounded-xl bg-error px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">
-                                {actionLoading === admin.id ? "Deleting..." : "Delete"}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  )}
+                </>
+              )
+            }}
+          />
         )}
       </div>
 

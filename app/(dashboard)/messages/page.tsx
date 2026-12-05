@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { AlertCircle, Loader2, Mail, CheckCircle, Trash2 } from "@/components/ui/icons"
-import { TablePagination } from "@/components/shared/TablePagination"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface ContactMessage {
   id: string
@@ -25,6 +27,86 @@ interface MessagesResponse {
   totalPages: number
   unreadCount: number
 }
+
+const messageColumns: ColumnDef<any, ContactMessage>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "From",
+    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+      const m = row.original
+      return (
+        <div>
+          <p className={cn("text-sm", !m.read ? "font-semibold text-foreground" : "text-foreground")}>
+            {m.name}
+          </p>
+          <p className="text-xs text-muted">{m.email}</p>
+        </div>
+      )
+    },
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "subject",
+    id: "subject",
+    header: "Subject",
+    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+      const m = row.original
+      return (
+        <div>
+          <p className="max-w-xs truncate text-sm text-foreground" title={m.subject || undefined}>
+            {m.subject || "—"}
+          </p>
+          <p className="max-w-xs truncate text-xs text-muted/70">{m.message}</p>
+        </div>
+      )
+    },
+    size: 200,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Received",
+    cell: ({ row }: { row: Row<any, ContactMessage> }) => (
+      <span className="text-xs text-muted tabular-nums whitespace-nowrap">
+        {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+      const m = row.original
+      return (
+        <div className="flex flex-wrap gap-1">
+          {!m.read && (
+            <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+              Unread
+            </span>
+          )}
+          {m.resolved && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+              <CheckCircle size={12} />Resolved
+            </span>
+          )}
+        </div>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+]
 
 export default function MessagesPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([])
@@ -167,128 +249,46 @@ export default function MessagesPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <Mail size={48} className="mb-3 opacity-30" />
-            <p className="text-sm font-medium text-foreground/60">No messages found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">From</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Subject</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Received</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {messages.map((m) => (
-                  <tr
-                    key={m.id}
-                    onClick={() => { setSelected(m); if (!m.read) void markRead(m, true) }}
-                    className={cn("cursor-pointer transition-colors hover:bg-gray-50/60", !m.read && "bg-primary/[0.04]")}
-                  >
-                    <td className="px-4 py-3">
-                      <p className={cn("text-sm", !m.read ? "font-semibold text-foreground" : "text-foreground")}>{m.name}</p>
-                      <p className="text-xs text-muted">{m.email}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="max-w-xs truncate text-sm text-foreground" title={m.subject || undefined}>{m.subject || "—"}</p>
-                      <p className="max-w-xs truncate text-xs text-muted/70">{m.message}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted tabular-nums whitespace-nowrap">
-                      {new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {!m.read && (
-                          <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">Unread</span>
-                        )}
-                        {m.resolved && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                            <CheckCircle size={12} />Resolved
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        {!m.resolved && (
-                          <button
-                            onClick={() => markResolved(m, true)}
-                            disabled={actionLoading === m.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-success hover:bg-success/10 transition-colors disabled:opacity-50"
-                          >
-                            <CheckCircle size={13} />
-                            Resolve
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleDelete(m.id)}
-                          disabled={actionLoading === m.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                        >
-                          <Trash2 size={13} />
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {totalPages > 1 && (
-          <TablePagination page={page} totalPages={totalPages} total={total} pageSize={limit} onPageChange={setPage} />
-        )}
-      </div>
-
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setSelected(null)}>
-          <div
-            className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-lg font-semibold text-foreground">{selected.subject || "No subject"}</h2>
-            <p className="mt-1 text-xs text-muted">
-              From {selected.name} ({selected.email}) · {new Date(selected.createdAt).toLocaleString()}
-            </p>
-            <p className="mt-4 whitespace-pre-wrap text-sm text-foreground">{selected.message}</p>
-            <div className="mt-6 flex items-center justify-end gap-2">
-              {!selected.resolved && (
+      <AdminDataGrid
+        data={messages}
+        columns={messageColumns as any}
+        totalCount={total}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+        enableSelection={false}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        loading={loading}
+        emptyMessage="No messages found"
+        showSearch={false}
+        actions={({ row }) => {
+          const m = row.original
+          return (
+            <>
+              {!m.resolved && (
                 <button
-                  onClick={() => { void markResolved(selected, true); setSelected({ ...selected, resolved: true }) }}
-                  className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors"
+                  onClick={() => markResolved(m, true)}
+                  disabled={actionLoading === m.id}
+                  className="flex w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-success hover:bg-success/10 transition-colors disabled:opacity-50"
                 >
-                  Mark resolved
+                  <CheckCircle size={13} />
+                  Resolve
                 </button>
               )}
-              <a
-                href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject || "Your message"}`)}`}
-                className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-gray-50 transition-colors"
-              >
-                Reply
-              </a>
+              <Separator orient="vertical" className="my-1.5" />
               <button
-                onClick={() => setSelected(null)}
-                className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-gray-50 transition-colors"
+                onClick={() => handleDelete(m.id)}
+                disabled={actionLoading === m.id}
+                className="flex w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
               >
-                Close
+                <Trash2 size={13} />
+                Delete
               </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          )
+        }}
+      />
     </div>
   )
 }

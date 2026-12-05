@@ -8,13 +8,14 @@ import {
   Shield, ShieldOff, Trash2,
   AlertCircle, Eye, UserPlus, Loader2,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { ListFreshness } from "@/components/shared/ListFreshness"
 import { PermissionGuard } from "@/components/PermissionGuard"
 import { UserFilters } from "./UserFilters"
 import { UserModal } from "./UserModal"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 import type { User, UsersResponse } from "./types"
 
@@ -43,8 +44,110 @@ const userTypeTabs = [
 
 const statusFilterMap: Record<string, string> = { "All": "", "Active": "ACTIVE", "Pending": "PENDING_APPROVAL", "Suspended": "SUSPENDED" }
 
-const userColumns = [
-  { width: "w-32" }, { width: "w-40" }, { width: "w-20" }, { width: "w-20" }, { width: "w-16" }, { width: "w-24" }, { width: "w-20" }, { width: "w-24" },
+const userColumns: ColumnDef<any, User>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }: { row: Row<any, User> }) => {
+      const u = row.original
+      return (
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/10 to-primary/5 text-xs font-bold text-primary">
+            {u.firstName[0]}{u.lastName[0]}
+          </div>
+          <div className="min-w-0">
+            <span className="block font-medium text-foreground">
+              {u.firstName} {u.lastName}
+            </span>
+            {(u.referredByAgentCode || u.aplAgent?.agentCode) && (
+              <span className="block text-[11px] text-muted">
+                Ref: {u.referredByAgentCode || u.aplAgent?.agentCode}
+              </span>
+            )}
+          </div>
+        </div>
+      )
+    },
+    size: 200,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: ({ row }: { row: Row<any, User> }) => (
+      <span className="text-muted text-xs">{row.original.email}</span>
+    ),
+    size: 180,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "userTypes",
+    id: "userTypes",
+    header: "Type",
+    cell: ({ row }: { row: Row<any, User> }) => {
+      const u = row.original
+      return (
+        <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/5 text-primary">
+          {(u.userTypes?.join(", ") || u.primaryUserType || "—")}
+        </span>
+      )
+    },
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "accountStatus",
+    id: "accountStatus",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, User> }) => {
+      const u = row.original
+      const status = u.accountStatus === "PENDING_APPROVAL" ? "PENDING" : u.accountStatus
+      const statusLabel = u.accountStatus === "PENDING_APPROVAL" ? "Pending" : u.accountStatus
+      return (
+        <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", badge[status] || "")}>
+          {statusLabel}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "kycStatus",
+    id: "kycStatus",
+    header: "KYC",
+    cell: ({ row }: { row: Row<any, User> }) => (
+      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", badge[row.original.kycStatus] || "")}>
+        {row.original.kycStatus}
+      </span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Joined",
+    cell: ({ row }: { row: Row<any, User> }) => (
+      <span className="whitespace-nowrap text-xs text-muted tabular-nums">
+        {new Date(row.original.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
 ]
 
 export default function UsersPage() {
@@ -220,134 +323,83 @@ export default function UsersPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-sm">
-            <thead>
-              <tr className="border-b border-border bg-gray-50/80">
-                <th className="w-10 px-2 py-3.5 text-left">
-                  <input type="checkbox"
-                    checked={data !== null && data.users.length > 0 && selectedIds.length === data.users.length}
-                    onChange={() => {
-                      if (data && selectedIds.length === data.users.length) { setSelectedIds([]) }
-                      else if (data) { setSelectedIds(data.users.map(u => u.id)) }
-                    }}
-                    className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                  />
-                </th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Name</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Email</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Type</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">KYC</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Joined</th>
-                <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? <TableSkeleton columns={userColumns} rows={8} /> : data && data.users.length > 0 ? (
-                data.users.map((user) => (
-                  <tr key={user.id} onClick={() => openUserDetail(user)}
-                    className={cn("cursor-pointer transition-colors hover:bg-gray-50/40", selectedIds.includes(user.id) && "bg-primary/5")}>
-                  <td className="w-10 px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox"
-                      checked={selectedIds.includes(user.id)}
-                      onChange={() => setSelectedIds(prev => prev.includes(user.id) ? prev.filter(id => id !== user.id) : [...prev, user.id])}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/10 to-primary/5 text-xs font-bold text-primary">
-                        {user.firstName[0]}{user.lastName[0]}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="block font-medium text-foreground">{user.firstName} {user.lastName}</span>
-                        {(user.referredByAgentCode || user.aplAgent?.agentCode) && (
-                          <span className="block text-[11px] text-muted">Ref: {user.referredByAgentCode || user.aplAgent?.agentCode}</span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-muted text-xs">{user.email}</td>
-                  <td className="px-4 py-3">
-                    <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/5 text-primary">
-                      {user.userTypes?.join(", ") || user.primaryUserType || "—"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", badge[user.accountStatus] || "")}>
-                      {user.accountStatus === "PENDING_APPROVAL" ? "Pending" : user.accountStatus}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", badge[user.kycStatus] || "")}>
-                      {user.kycStatus}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
-                    {new Date(user.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                  </td>
-                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-0.5">
-                      <button onClick={() => openUserDetail(user)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors">
-                        <Eye size={13} />
-                        View
-                      </button>
-                      <PermissionGuard permission="users" action="write" redirect={false}>
-                      <button onClick={() => handleToggleStatus(user.id, user.accountStatus)} disabled={actionLoading === user.id}
-                        className={cn("inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors", actionLoading === user.id && "opacity-50",
-                          user.accountStatus === "SUSPENDED" ? "text-success hover:bg-success/10" : "text-warning hover:bg-warning/10")}
-                        title={user.accountStatus === "SUSPENDED" ? "Activate" : "Suspend"}>
-                        {actionLoading === user.id ? <Loader2 size={13} className="animate-spin" /> : user.accountStatus === "SUSPENDED" ? <Shield size={13} /> : <ShieldOff size={13} />}
-                        {user.accountStatus === "SUSPENDED" ? "Activate" : "Suspend"}
-                      </button>
-                      </PermissionGuard>
-                      <PermissionGuard permission="users" action="write" redirect={false}>
-                      <button onClick={() => setDeleteConfirm(user.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors">
-                        <Trash2 size={13} />
-                        Delete
-                      </button>
-                      </PermissionGuard>
-                    </div>
-                    {deleteConfirm === user.id && (
-                      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteConfirm(null)}>
-                        <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-                          <h3 className="text-base font-semibold text-foreground">Delete user?</h3>
-                          <p className="mt-2 text-sm text-muted">This permanently removes {user.firstName} {user.lastName} and all associated data. Cannot be undone.</p>
-                          <div className="mt-5 flex justify-end gap-3">
-                            <button onClick={() => setDeleteConfirm(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-gray-50">Cancel</button>
-                            <button onClick={() => handleDelete(user.id)} disabled={actionLoading === user.id}
-                              className="rounded-xl bg-error px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">
-                              {actionLoading === user.id ? "Deleting..." : "Delete"}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))
-              ) : (
-                <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
-                    <div className="flex flex-col items-center text-muted">
-                      <UserPlus className="mb-2 opacity-30" size={32} />
-                      <p className="text-sm">No users found</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {data && data.totalPages > 1 && (
-          <TablePagination page={page} totalPages={data.totalPages} total={data.total} pageSize={data.pageSize || 20} onPageChange={setPage} />
-        )}
-      </div>
+      <AdminDataGrid
+        data={data?.users || []}
+        columns={userColumns as any}
+        totalCount={data?.total || 0}
+        page={page}
+        pageSize={data?.pageSize || 20}
+        onPageChange={setPage}
+        enableSelection
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        loading={loading}
+        emptyMessage="No users found"
+        showSearch={false}
+        filterOptions={[
+          { label: "All", value: "All" },
+          { label: "Active", value: "Active" },
+          { label: "Pending", value: "Pending" },
+          { label: "Suspended", value: "Suspended" },
+        ]}
+        currentFilter={activeFilter}
+        onFilterChange={(f) => {
+          setActiveFilter(f)
+          setPage(1)
+        }}
+        actions={({ row }) => {
+          const u = row.original
+          return (
+            <>
+              <button
+                onClick={() => {
+                  openUserDetail(u)
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Eye size={13} className="shrink-0" />
+                View
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              <PermissionGuard permission="users" action="write" redirect={false}>
+                <button
+                  onClick={() => handleToggleStatus(u.id, u.accountStatus)}
+                  disabled={actionLoading === u.id}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left transition-colors",
+                    actionLoading === u.id && "opacity-50",
+                    u.accountStatus === "SUSPENDED"
+                      ? "text-success hover:bg-success/10"
+                      : "text-warning hover:bg-warning/10"
+                  )}
+                  title={
+                    u.accountStatus === "SUSPENDED" ? "Activate" : "Suspend"
+                  }
+                >
+                  {actionLoading === u.id ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : u.accountStatus === "SUSPENDED" ? (
+                    <Shield size={13} />
+                  ) : (
+                    <ShieldOff size={13} />
+                  )}
+                  {u.accountStatus === "SUSPENDED" ? "Activate" : "Suspend"}
+                </button>
+              </PermissionGuard>
+              <Separator orient="vertical" className="my-1.5" />
+              <PermissionGuard permission="users" action="write" redirect={false}>
+                <button
+                  onClick={() => setDeleteConfirm(u.id)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-error hover:bg-error-50 transition-colors"
+                >
+                  <Trash2 size={13} className="shrink-0" />
+                  Delete
+                </button>
+              </PermissionGuard>
+            </>
+          )
+        }}
+      />
 
       <BulkActionsBar
         selectedIds={selectedIds}

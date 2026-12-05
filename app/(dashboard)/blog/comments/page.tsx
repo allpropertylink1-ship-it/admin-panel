@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { AlertCircle, Loader2, Trash2 } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface BlogComment {
   id: string
@@ -26,6 +29,86 @@ interface PostOption {
   slug: string
   title: string
 }
+
+const commentColumns: ColumnDef<any, BlogComment>[] = [
+  {
+    accessorKey: "content",
+    id: "content",
+    header: "Comment",
+    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+      <p className="text-sm text-muted whitespace-pre-wrap line-clamp-2">{row.original.content}</p>
+    ),
+    size: 200,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "author",
+    id: "author",
+    header: "Author",
+    cell: ({ row }: { row: Row<any, BlogComment> }) => {
+      const c = row.original
+      return (
+        <div>
+          <span className="font-medium text-foreground">{c.authorName}</span>
+          {c.authorEmail && <p className="text-xs text-muted">{c.authorEmail}</p>}
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "post",
+    id: "post",
+    header: "Post",
+    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+      <span className="text-sm text-muted">{row.original.post?.title || "—"}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, BlogComment> }) => {
+      const c = row.original
+      const statusVariant = c.status === "APPROVED"
+        ? "border-emerald/30 bg-emerald/10 text-emerald-700"
+        : c.status === "PENDING"
+          ? "border-amber/30 bg-amber/10 text-amber-700"
+          : c.status === "REJECTED"
+            ? "border-rose/30 bg-rose/10 text-rose-700"
+            : "border-border bg-gray-50 text-muted"
+      const statusLabel = c.status === "APPROVED" ? "Approved" : c.status === "PENDING" ? "Pending" : c.status === "REJECTED" ? "Rejected" : "Spam"
+      return (
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${statusVariant}`}>
+          {statusLabel}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Date",
+    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+      <span className="text-sm text-muted tabular-nums whitespace-nowrap">
+        {new Date(row.original.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function BlogCommentsPage() {
   const [comments, setComments] = useState<BlogComment[]>([])
@@ -126,26 +209,6 @@ export default function BlogCommentsPage() {
     }
   }
 
-  const statusColor = (status: string) => {
-    switch (status) {
-      case "APPROVED": return "border-emerald/30 bg-emerald/10 text-emerald-700"
-      case "PENDING": return "border-amber/30 bg-amber/10 text-amber-700"
-      case "REJECTED": return "border-rose/30 bg-rose/10 text-rose-700"
-      case "SPAM": return "border-border bg-gray-50 text-muted"
-      default: return "border-border bg-gray-50 text-muted"
-    }
-  }
-
-  const statusLabel = (status: string) => {
-    switch (status) {
-      case "APPROVED": return "Approved"
-      case "PENDING": return "Pending"
-      case "REJECTED": return "Rejected"
-      case "SPAM": return "Spam"
-      default: return status
-    }
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -197,103 +260,74 @@ export default function BlogCommentsPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : comments.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <p className="text-sm font-medium text-foreground/60">No comments found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Comment</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Author</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Post</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Date</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {comments.map((c) => (
-                  <tr key={c.id} className="transition-colors hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-muted whitespace-pre-wrap line-clamp-2">{c.content}</p>
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      <span className="font-medium text-foreground">{c.authorName}</span>
-                      {c.authorEmail && (
-                        <p className="text-xs text-muted">{c.authorEmail}</p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted">{c.post?.title || "—"}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${statusColor(c.status)}`}
-                      >
-                        {statusLabel(c.status)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted tabular-nums">
-                      {new Date(c.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {c.status === "PENDING" && (
-                          <>
-                            <button
-                              onClick={() => handleApprove(c.id)}
-                              disabled={actionLoading === c.id}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleReject(c.id)}
-                              disabled={actionLoading === c.id}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose/30 bg-rose/50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose/100 transition-colors disabled:opacity-50"
-                            >
-                              Reject
-                            </button>
-                          </>
-                        )}
-                        {c.status === "APPROVED" && (
-                          <button
-                            onClick={() => handleReject(c.id)}
-                            disabled={actionLoading === c.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose/30 bg-rose/50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose/100 transition-colors disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleSpam(c.id)}
-                          disabled={actionLoading === c.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                        >
-                          <Trash2 size={13} /> Spam
-                        </button>
-                        <button
-                          onClick={() => handleDelete(c.id)}
-                          disabled={deletingId === c.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                        >
-                          <Trash2 size={13} /> Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <AdminDataGrid
+        data={comments}
+        columns={commentColumns as any}
+        totalCount={comments.length}
+        page={1}
+        pageSize={comments.length}
+        onPageChange={() => {}}
+        enableSelection={false}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        loading={loading}
+        emptyMessage="No comments found"
+        showSearch={false}
+        actions={({ row }) => {
+          const c = row.original
+          return (
+            <>
+              {c.status === "PENDING" && (
+                <>
+                  <button
+                    onClick={() => handleApprove(c.id)}
+                    disabled={actionLoading === c.id}
+                    className="flex w-full items-center gap-1.5 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
+                  >
+                    Approve
+                  </button>
+                  <Separator orient="vertical" className="my-1.5" />
+                  <button
+                    onClick={() => handleReject(c.id)}
+                    disabled={actionLoading === c.id}
+                    className="flex w-full items-center gap-1.5 rounded-lg border border-rose/30 bg-rose/50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose/100 transition-colors disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                  <Separator orient="vertical" className="my-1.5" />
+                </>
+              )}
+              {c.status === "APPROVED" && (
+                <>
+                  <button
+                    onClick={() => handleReject(c.id)}
+                    disabled={actionLoading === c.id}
+                    className="flex w-full items-center gap-1.5 rounded-lg border border-rose/30 bg-rose/50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose/100 transition-colors disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                  <Separator orient="vertical" className="my-1.5" />
+                </>
+              )}
+              <button
+                onClick={() => handleSpam(c.id)}
+                disabled={actionLoading === c.id}
+                className="flex w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+              >
+                <Trash2 size={13} /> Spam
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              <button
+                onClick={() => handleDelete(c.id)}
+                disabled={deletingId === c.id}
+                className="flex w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+              >
+                <Trash2 size={13} /> Delete
+              </button>
+            </>
+          )
+        }}
+      />
     </div>
   )
 }

@@ -3,9 +3,11 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { AlertCircle, Loader2, Star, Trash2 } from "@/components/ui/icons"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { BulkActionsBar } from "@/components/BulkActionsBar"
 import { ExportButton } from "@/components/shared/ExportButton"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface Review {
   id: string
@@ -26,6 +28,86 @@ interface ReviewsResponse {
 }
 
 const TARGET_TYPES = ["", "PROPERTY", "SERVICE_LISTING", "USER"]
+
+const reviewColumns: ColumnDef<any, Review>[] = [
+  {
+    accessorKey: "reviewer",
+    id: "reviewer",
+    header: "Reviewer",
+    cell: ({ row }: { row: Row<any, Review> }) => {
+      const r = row.original
+      return (
+        <div>
+          <p className="text-sm text-foreground">{r.user.firstName} {r.user.lastName}</p>
+          <p className="text-xs text-muted">{r.user.email}</p>
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "target",
+    id: "target",
+    header: "Target",
+    cell: ({ row }: { row: Row<any, Review> }) => {
+      const r = row.original
+      return (
+        <div>
+          <p className="text-xs font-medium text-foreground">{r.targetType}</p>
+          <p className="max-w-[140px] truncate text-[11px] text-muted" title={r.targetId ?? ""}>
+            {r.targetId ?? "—"}
+          </p>
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "rating",
+    id: "rating",
+    header: "Rating",
+    cell: ({ row }: { row: Row<any, Review> }) => (
+      <span className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
+        <Star size={14} className="text-amber-500" />
+        {row.original.rating}/5
+      </span>
+    ),
+    size: 80,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "comment",
+    id: "comment",
+    header: "Comment",
+    cell: ({ row }: { row: Row<any, Review> }) => (
+      <span className="text-sm text-foreground truncate max-w-xs" title={row.original.comment ?? ""}>
+        {row.original.comment ?? "—"}
+      </span>
+    ),
+    size: 200,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Date",
+    cell: ({ row }: { row: Row<any, Review> }) => (
+      <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+        {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([])
@@ -92,18 +174,18 @@ export default function ReviewsPage() {
           <p className="mt-1 text-sm text-muted">{total} total customer reviews</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        <ExportButton exportPath="/api/admin/exports/reviews" filename="reviews.csv" />
-        <select
-          value={targetType}
-          onChange={(e) => { setTargetType(e.target.value); setPage(1) }}
-          className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-          aria-label="Filter by target type"
-        >
-          <option value="">All targets</option>
-          {TARGET_TYPES.slice(1).map((t) => (
-            <option key={t} value={t}>{t}</option>
-          ))}
-        </select>
+          <ExportButton exportPath="/api/admin/exports/reviews" filename="reviews.csv" />
+          <select
+            value={targetType}
+            onChange={(e) => { setTargetType(e.target.value); setPage(1) }}
+            className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            aria-label="Filter by target type"
+          >
+            <option value="">All targets</option>
+            {TARGET_TYPES.slice(1).map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -139,116 +221,59 @@ export default function ReviewsPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : reviews.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <Star size={48} className="mb-3 opacity-30" />
-            <p className="text-sm font-medium text-foreground/60">No reviews found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="w-10 px-2 py-3 text-left">
-                    <input type="checkbox"
-                      checked={reviews.length > 0 && selectedIds.length === reviews.length}
-                      onChange={() => {
-                        if (selectedIds.length === reviews.length) { setSelectedIds([]) }
-                        else { setSelectedIds(reviews.map(r => r.id)) }
-                      }}
-                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                      aria-label="Select all reviews"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Reviewer</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Target</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Rating</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Comment</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Date</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {reviews.map((r) => (
-                  <tr key={r.id} className="transition-colors hover:bg-gray-50/60">
-                    <td className="w-10 px-2 py-3 text-center">
-                      <input type="checkbox"
-                        checked={selectedIds.includes(r.id)}
-                        onChange={() => setSelectedIds(prev => prev.includes(r.id) ? prev.filter(id => id !== r.id) : [...prev, r.id])}
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                        aria-label={`Select review by ${r.user.firstName} ${r.user.lastName}`}
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-foreground">{r.user.firstName} {r.user.lastName}</p>
-                      <p className="text-xs text-muted">{r.user.email}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-xs font-medium text-foreground">{r.targetType}</p>
-                      <p className="max-w-[140px] truncate text-[11px] text-muted" title={r.targetId}>{r.targetId}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
-                        <Star size={14} className="text-amber-500" />
-                        {r.rating}/5
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="max-w-xs truncate text-sm text-foreground" title={r.comment || undefined}>{r.comment || "—"}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted tabular-nums whitespace-nowrap">
-                      {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleDelete(r.id)}
-                        disabled={actionLoading === r.id}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                      >
-                        <Trash2 size={13} />
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <AdminDataGrid
+        data={reviews}
+        columns={reviewColumns as any}
+        totalCount={total}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+        enableSelection
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        loading={loading}
+        emptyMessage="No reviews found"
+        showSearch={false}
+        actions={({ row }) => {
+          const r = row.original
+          return (
+            <>
+              <button
+                onClick={() => handleDelete(r.id)}
+                disabled={actionLoading === r.id}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+              >
+                <Trash2 size={13} />
+                Delete
+              </button>
+            </>
+          )
+        }}
+      />
 
-        {totalPages > 1 && (
-          <TablePagination page={page} totalPages={totalPages} total={total} pageSize={limit} onPageChange={setPage} />
-        )}
-
-        <BulkActionsBar
-          selectedIds={selectedIds}
-          onClear={() => setSelectedIds([])}
-          actions={[
-            { label: "Delete", action: "delete", variant: "destructive", requiresConfirmation: true },
-          ]}
-          onAction={async () => {
-            setActionLoading("bulk")
-            try {
-              for (const id of selectedIds) {
-                const { error } = await api.delete(`/api/admin/reviews/${id}`)
-                if (error) throw new Error(error)
-              }
-              setSelectedIds([])
-              await fetchReviews()
-            } catch (err: unknown) {
-              setError(err instanceof Error ? err.message : "Bulk delete failed")
-            } finally {
-              setActionLoading(null)
+      <BulkActionsBar
+        selectedIds={selectedIds}
+        onClear={() => setSelectedIds([])}
+        actions={[
+          { label: "Delete", action: "delete", variant: "destructive", requiresConfirmation: true },
+        ]}
+        onAction={async (action) => {
+          setActionLoading("bulk")
+          try {
+            for (const id of selectedIds) {
+              const { error } = await api.delete(`/api/admin/reviews/${id}`)
+              if (error) throw new Error(error)
             }
-          }}
-          loading={actionLoading === "bulk"}
-        />
-      </div>
+            setSelectedIds([])
+            await fetchReviews()
+          } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Bulk delete failed")
+          } finally {
+            setActionLoading(null)
+          }
+        }}
+        loading={actionLoading === "bulk"}
+      />
     </div>
   )
 }

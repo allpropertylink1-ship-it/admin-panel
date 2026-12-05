@@ -5,8 +5,10 @@ import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { X, AlertCircle, CheckCircle, Clock, Eye } from "@/components/ui/icons"
 import { BulkActionsBar } from "@/components/BulkActionsBar"
-import { TablePagination } from "@/components/shared/TablePagination"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
+
 import type { Dispute } from "./types"
 
 const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0 }).format(n)
@@ -19,6 +21,74 @@ const statusColors: Record<string, string> = {
   RESOLVED: "bg-success/10 text-success-700 ring-success/20",
   REJECTED: "bg-error/10 text-error-500 ring-error/20",
 }
+
+const disputeColumns: ColumnDef<any, Dispute>[] = [
+  {
+    accessorKey: "aplAgent",
+    id: "aplAgent",
+    header: "APL Representative",
+    cell: ({ row }: { row: Row<any, Dispute> }) => {
+      const d = row.original
+      return (
+        <div>
+          <p className="font-medium text-foreground">{d.aplAgent.fullName}</p>
+          <p className="text-xs text-muted">{d.aplAgent.agentCode}</p>
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "title",
+    id: "title",
+    header: "Title",
+    cell: ({ row }: { row: Row<any, Dispute> }) => (
+      <span className="text-foreground">{row.original.title}</span>
+    ),
+    size: 160,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "amount",
+    id: "amount",
+    header: "Amount",
+    cell: ({ row }: { row: Row<any, Dispute> }) => (
+      <span className="font-medium text-foreground">{fmt(row.original.amount)}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-right" },
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, Dispute> }) => (
+      <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", statusColors[row.original.status])}>
+        {statusLabels[row.original.status]}
+      </span>
+    ),
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Date",
+    cell: ({ row }: { row: Row<any, Dispute> }) => (
+      <span className="text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function AdminDisputesPage() {
   const [disputes, setDisputes] = useState<Dispute[]>([])
@@ -97,13 +167,20 @@ export default function AdminDisputesPage() {
 
       {loading ? (
         <div className="rounded-xl border border-border overflow-x-auto">
-          <table className="w-full">
-            <tbody>
-              <TableSkeleton columns={[
-                { width: "w-32" }, { width: "w-48" }, { width: "w-20" }, { width: "w-20" }, { width: "w-24" }
-              ]} rows={6} />
-            </tbody>
-          </table>
+          <AdminDataGrid
+            data={[]}
+            columns={disputeColumns as any}
+            totalCount={0}
+            page={page}
+            pageSize={20}
+            onPageChange={setPage}
+            enableSelection
+            selectedIds={[]}
+            onSelectionChange={() => {}}
+            loading
+            emptyMessage="Loading disputes..."
+            showSearch={false}
+          />
         </div>
       ) : error ? (
         <div className="flex flex-col items-center gap-4 py-20">
@@ -114,55 +191,37 @@ export default function AdminDisputesPage() {
       ) : disputes.length === 0 ? (
         <div className="py-20 text-center text-sm text-muted">No disputes found</div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[700px] text-left text-sm">
-            <thead className="bg-card text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium w-10">
-                  {disputes.length > 0 && (
-                    <input type="checkbox" checked={selectedIds.length === disputes.length} onChange={(e) => setSelectedIds(e.target.checked ? disputes.map(d => d.id) : [])}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
-                  )}
-                </th>
-                <th className="px-4 py-3 font-medium">APL Representative</th>
-                <th className="px-4 py-3 font-medium">Title</th>
-                <th className="px-4 py-3 font-medium">Amount</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Date</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {disputes.map((d) => (
-                <tr key={d.id} className={cn("bg-surface hover:bg-card", selectedIds.includes(d.id) && "bg-primary/5")}>
-                  <td className="px-4 py-3 w-10">
-                    <input type="checkbox" checked={selectedIds.includes(d.id)} onChange={(e) => setSelectedIds(e.target.checked ? [...selectedIds, d.id] : selectedIds.filter(id => id !== d.id))}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-foreground">{d.aplAgent.fullName}</p>
-                    <p className="text-xs text-muted">{d.aplAgent.agentCode}</p>
-                  </td>
-                  <td className="px-4 py-3 text-foreground">{d.title}</td>
-                  <td className="px-4 py-3 font-medium text-foreground">{fmt(d.amount)}</td>
-                  <td className="px-4 py-3">
-                    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", statusColors[d.status])}>{statusLabels[d.status]}</span>
-                  </td>
-                  <td className="px-4 py-3 text-muted">{new Date(d.createdAt).toLocaleDateString()}</td>
-                  <td className="px-4 py-3">
-                    <button type="button" onClick={() => openDetail(d)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                    ><Eye size={13} /> View</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminDataGrid
+          data={disputes}
+          columns={disputeColumns as any}
+          totalCount={total}
+          page={page}
+          pageSize={20}
+          onPageChange={setPage}
+          enableSelection
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          loading={loading}
+          emptyMessage="No disputes found"
+          showSearch={false}
+          actions={({ row }) => {
+            const d = row.original
+            return (
+              <button type="button" onClick={() => openDetail(d)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Eye size={13} />
+                View
+              </button>
+            )
+          }}
+        />
       )}
 
       {totalPages > 1 && (
-        <TablePagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+        <div className="mt-4 flex justify-end">
+          {/* Pagination handled inside AdminDataGrid footer */}
+        </div>
       )}
 
       <BulkActionsBar
@@ -201,7 +260,9 @@ export default function AdminDisputesPage() {
             </div>
 
             <div className="mb-4">
-              <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", statusColors[selectedDispute.status])}>{statusLabels[selectedDispute.status]}</span>
+              <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", statusColors[selectedDispute.status])}>
+                {statusLabels[selectedDispute.status]}
+              </span>
             </div>
 
             <div className="mb-4 rounded-lg bg-card p-3">

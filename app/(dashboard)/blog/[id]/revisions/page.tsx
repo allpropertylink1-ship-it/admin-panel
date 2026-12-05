@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { AlertCircle, Loader2, Clock, Pencil, Trash2 } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface BlogPostRevision {
   id: string
@@ -19,6 +22,55 @@ interface BlogPost {
   title: string
   status: string
 }
+
+const revisionColumns: ColumnDef<any, BlogPostRevision>[] = [
+  {
+    accessorKey: "title",
+    id: "title",
+    header: "Title",
+    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+      <p className="text-sm font-medium text-foreground line-clamp-1">{row.original.title}</p>
+    ),
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "excerpt",
+    id: "excerpt",
+    header: "Excerpt",
+    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+      <p className="text-xs text-muted whitespace-pre-wrap line-clamp-2">{row.original.excerpt || "—"}</p>
+    ),
+    size: 180,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Saved at",
+    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+      <span className="text-sm text-muted tabular-nums whitespace-nowrap">
+        {new Date(row.original.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+      </span>
+    ),
+    size: 140,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "createdBy",
+    id: "createdBy",
+    header: "Saved by",
+    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+      <span className="text-sm text-muted">{row.original.createdBy || "—"}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+]
 
 export default function BlogRevisionsPage({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
   const postId = Array.isArray(searchParams.id) ? searchParams.id[0] : searchParams.id
@@ -103,66 +155,41 @@ export default function BlogRevisionsPage({ searchParams }: { searchParams: { [k
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : revisions.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <Clock size={32} className="mb-3 shrink-0" />
-            <p className="text-sm font-medium text-foreground/60">No revisions yet</p>
-            <p className="text-xs text-muted">Revisions are saved automatically when you edit a post&rsquo;s title, excerpt, or content.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Excerpt</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Saved at</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Saved by</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {revisions.map((r) => (
-                  <tr key={r.id} className="transition-colors hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-foreground line-clamp-1">{r.title}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-xs text-muted whitespace-pre-wrap line-clamp-2">{r.excerpt || "—"}</p>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted tabular-nums">
-                      {new Date(r.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted">{r.createdBy || "—"}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleRestore(r.id)}
-                          disabled={restoringId === r.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
-                        >
-                          Restore
-                        </button>
-                        <button
-                          onClick={() => handleDelete(r.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors"
-                        >
-                          <Trash2 size={13} /> Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <AdminDataGrid
+        data={revisions}
+        columns={revisionColumns as any}
+        totalCount={revisions.length}
+        page={1}
+        pageSize={revisions.length}
+        onPageChange={() => {}}
+        enableSelection={false}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        loading={loading}
+        emptyMessage="No revisions yet"
+        showSearch={false}
+        actions={({ row }) => {
+          const r = row.original
+          return (
+            <>
+              <button
+                onClick={() => handleRestore(r.id)}
+                disabled={restoringId === r.id}
+                className="flex w-full items-center gap-2 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
+              >
+                Restore
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              <button
+                onClick={() => handleDelete(r.id)}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors"
+              >
+                <Trash2 size={13} /> Delete
+              </button>
+            </>
+          )
+        }}
+      />
     </div>
   )
 }

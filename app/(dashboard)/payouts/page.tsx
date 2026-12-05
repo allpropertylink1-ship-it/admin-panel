@@ -5,6 +5,8 @@ import Link from "next/link"
 import { api } from "@/lib/api-client"
 import { Loader2, AlertCircle, CheckCircle, Banknote, Receipt } from "@/components/ui/icons"
 import { ExportButton } from "@/components/shared/ExportButton"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface PayoutClaim {
   id: string
@@ -18,6 +20,74 @@ interface PayoutClaim {
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0 }).format(n)
+
+const payoutColumns: ColumnDef<any, PayoutClaim>[] = [
+  {
+    accessorKey: "aplAgent",
+    id: "aplAgent",
+    header: "APL Rep",
+    cell: ({ row }: { row: Row<any, PayoutClaim> }) => {
+      const c = row.original
+      return (
+        <div>
+          <div className="text-sm font-medium text-text-primary">{c.aplAgent.fullName}</div>
+          <div className="text-xs text-muted">{c.aplAgent.agentCode}</div>
+        </div>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "referredUser",
+    id: "referredUser",
+    header: "Property",
+    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+      <span className="text-text-primary">{row.original.referredUser ? `${row.original.referredUser.firstName} ${row.original.referredUser.lastName}` : "-"}</span>
+    ),
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "amount",
+    id: "amount",
+    header: "Amount",
+    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+      <span className="font-medium text-text-primary">{fmt(Number(row.original.amount))}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-right" },
+  },
+  {
+    accessorKey: "paidAt",
+    id: "paidAt",
+    header: "Paid On",
+    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+      <span className="text-text-secondary">{row.original.paidAt ? new Date(row.original.paidAt).toLocaleDateString() : "-"}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: () => (
+      <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success-700">
+        <CheckCircle size={12} /> Paid
+      </span>
+    ),
+    size: 80,
+    enableSorting: false,
+    enableHiding: false,
+    meta: { cellClassName: "text-center" },
+  },
+]
 
 export default function AdminPayoutsPage() {
   const [claims, setClaims] = useState<PayoutClaim[]>([])
@@ -75,50 +145,21 @@ export default function AdminPayoutsPage() {
           <p className="text-sm text-text-secondary">{error}</p>
           <button type="button" onClick={fetchPayouts} className="touch-target rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white">Retry</button>
         </div>
-      ) : claims.length === 0 ? (
-        <div className="py-20 text-center text-sm text-text-secondary">No payouts yet. Approved claims will appear here.</div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[700px] text-left text-sm">
-            <thead className="bg-surface-secondary text-text-secondary">
-              <tr>
-                <th className="px-4 py-3 font-medium">APL Rep</th>
-                <th className="px-4 py-3 font-medium">Property</th>
-                <th className="px-4 py-3 font-medium">Amount</th>
-                <th className="px-4 py-3 font-medium">Paid On</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {claims.map((c) => (
-                <tr key={c.id} className="bg-surface hover:bg-surface-secondary">
-                  <td className="px-4 py-3">
-                    <div className="text-sm font-medium text-text-primary">{c.aplAgent.fullName}</div>
-                    <div className="text-xs text-muted">{c.aplAgent.agentCode}</div>
-                  </td>
-                  <td className="px-4 py-3 text-text-primary">{c.referredUser ? `${c.referredUser.firstName} ${c.referredUser.lastName}` : "-"}</td>
-                  <td className="px-4 py-3 font-medium text-text-primary">{fmt(Number(c.amount))}</td>
-                  <td className="px-4 py-3 text-text-secondary">{c.paidAt ? new Date(c.paidAt).toLocaleDateString() : "-"}</td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success-700">
-                      <CheckCircle size={12} />Paid
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}
-            className="touch-target rounded-lg border border-border px-4 py-2 text-sm text-text-primary disabled:opacity-40">Previous</button>
-          <span className="text-sm text-text-secondary">Page {page} of {totalPages}</span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}
-            className="touch-target rounded-lg border border-border px-4 py-2 text-sm text-text-primary disabled:opacity-40">Next</button>
-        </div>
+        <AdminDataGrid
+          data={claims}
+          columns={payoutColumns as any}
+          totalCount={total}
+          page={page}
+          pageSize={20}
+          onPageChange={setPage}
+          enableSelection={false}
+          selectedIds={[]}
+          onSelectionChange={() => {}}
+          loading={loading}
+          emptyMessage="No payouts yet. Approved claims will appear here."
+          showSearch={false}
+        />
       )}
     </div>
   )

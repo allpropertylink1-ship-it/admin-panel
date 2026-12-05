@@ -4,6 +4,9 @@ import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { useRouter } from "next/navigation"
 import { AlertCircle, Loader2, Plus, Pencil, Eye, Archive, Download, Clock } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface BlogPost {
   id: string
@@ -21,13 +24,91 @@ interface BlogPost {
   category: { id: string; name: string; slug: string } | null
 }
 
+const blogColumns: ColumnDef<any, BlogPost>[] = [
+  {
+    accessorKey: "title",
+    id: "title",
+    header: "Title",
+    cell: ({ row }: { row: Row<any, BlogPost> }) => {
+      const p = row.original
+      return (
+        <div>
+          <p className="text-sm font-medium text-foreground">{p.title}</p>
+          {p.excerpt && <p className="max-w-xs truncate text-xs text-muted/70" title={p.excerpt}>{p.excerpt}</p>}
+        </div>
+      )
+    },
+    size: 200,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "authorName",
+    id: "authorName",
+    header: "Author",
+    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+      <span className="text-sm text-muted">{row.original.authorName}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "category",
+    id: "category",
+    header: "Category",
+    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+      <span className="text-sm text-muted">{row.original.category?.name || "—"}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, BlogPost> }) => {
+      const p = row.original
+      const statusVariant = p.status === "PUBLISHED"
+        ? "border-emerald/30 bg-emerald/10 text-emerald-700"
+        : p.status === "DRAFT"
+          ? "border-amber/30 bg-amber/10 text-amber-700"
+          : "border-border bg-gray-50 text-muted"
+      const statusLabel = p.status === "PUBLISHED" ? "Published" : p.status === "DRAFT" ? "Draft" : "Archived"
+      return (
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${statusVariant}`}>
+          {statusLabel}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "publishedAt",
+    id: "publishedAt",
+    header: "Published",
+    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+      <span className="text-sm text-muted tabular-nums whitespace-nowrap">
+        {row.original.publishedAt ? new Date(row.original.publishedAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" }) : "—"}
+      </span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+  },
+]
+
 export default function BlogListPage() {
   const router = useRouter()
   const [posts, setPosts] = useState<BlogPost[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [actionLoading, setActionLoading] = useState<string | null>(null)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkAction, setBulkAction] = useState<"publish" | "archive" | "delete" | null>(null)
   const [filterStatus, setFilterStatus] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
@@ -115,8 +196,8 @@ export default function BlogListPage() {
   }
 
   async function handleBulkAction() {
-    if (!bulkAction || selectedIds.size === 0) return
-    if (bulkAction === "delete" && !confirm(`Delete ${selectedIds.size} post(s)? This cannot be undone.`)) return
+    if (!bulkAction || selectedIds.length === 0) return
+    if (bulkAction === "delete" && !confirm(`Delete ${selectedIds.length} post(s)? This cannot be undone.`)) return
 
     setActionLoading("bulk")
     try {
@@ -127,7 +208,7 @@ export default function BlogListPage() {
           await api.delete(`/api/admin/blog/posts/${id}`)
         }
       }
-      setSelectedIds(new Set())
+      setSelectedIds([])
       setBulkAction(null)
       await fetchPosts()
     } catch (err: unknown) {
@@ -137,29 +218,17 @@ export default function BlogListPage() {
     }
   }
 
-  const filteredCount = posts.filter((p) => selectedIds.has(p.id)).length
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground font-heading">Blog Posts</h1>
-          <p className="mt-1 text-sm text-muted">{posts.length} posts · drafts, published, archived</p>
+          <h1 className="text-2xl font-bold text-foreground font-heading">Blog</h1>
+          <p className="mt-1 text-sm text-muted">Manage blog posts.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-gray-50 transition-colors"
-          >
-            <Download size={16} />
-            Export CSV
-          </button>
-          <button
-            onClick={() => router.push("/dashboard/blog/new")}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover transition-colors"
-          >
-            <Plus size={16} />
-            New Post
+        <div className="flex items-center gap-2">
+          <button onClick={handleExport}
+            className="rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-card transition-all inline-flex items-center gap-2">
+            <Download size={16} /> Export
           </button>
         </div>
       </div>
@@ -168,182 +237,86 @@ export default function BlogListPage() {
         <div className="flex items-center gap-2 rounded-xl bg-error-50 px-4 py-3 text-sm text-red-700 border border-red-100">
           <AlertCircle size={16} className="shrink-0" />
           {error}
-          <button onClick={() => setError("")} className="ml-auto rounded-lg bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200">Dismiss</button>
+          <button onClick={fetchPosts} className="ml-auto rounded-lg bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200">Retry</button>
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-        <div className="grid gap-3 sm:grid-cols-4 items-end">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground" htmlFor="blog-filter-status">Status</label>
-            <select
-              id="blog-filter-status"
-              value={filterStatus}
-              onChange={(e) => { setFilterStatus(e.target.value as "all" | "DRAFT" | "PUBLISHED" | "ARCHIVED"); setSelectedIds(new Set()) }}
-              className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-            >
-              <option value="all">All statuses</option>
-              <option value="DRAFT">Draft</option>
-              <option value="PUBLISHED">Published</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground" htmlFor="blog-search">Search</label>
-            <input
-              id="blog-search"
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setSelectedIds(new Set()) }}
-              placeholder="Search title, author…"
-              className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-            />
-          </div>
-          <div className="flex items-end gap-2">
-            <button
-              onClick={handleBulkAction}
-              disabled={selectedIds.size === 0 || !bulkAction || actionLoading === "bulk"}
-              className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 ${
-                bulkAction === "publish"
-                  ? "bg-primary text-white hover:bg-primary-hover"
-                  : bulkAction === "archive"
-                    ? "bg-amber-500 text-white hover:bg-amber-600"
-                    : "bg-error text-white hover:bg-error-hover"
-              }`}
-            >
-              {actionLoading === "bulk" ? <Loader2 size={16} className="animate-spin" /> : `${bulkAction?.toUpperCase()} (${filteredCount})`}
-            </button>
-            <select
-              value={bulkAction || ""}
-              onChange={(e) => setBulkAction((e.target.value as "publish" | "archive" | "delete") || null)}
-              disabled={selectedIds.size === 0 || actionLoading === "bulk"}
-              className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
-            >
-              <option value="">Bulk action…</option>
-              <option value="publish">Publish selected</option>
-              <option value="archive">Archive selected</option>
-              <option value="delete">Delete selected</option>
-            </select>
-          </div>
-        </div>
-      </div>
+      <AdminDataGrid
+        data={posts}
+        columns={blogColumns as any}
+        totalCount={posts.length}
+        page={1}
+        pageSize={posts.length}
+        onPageChange={() => {}}
+        enableSelection
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        loading={loading}
+        emptyMessage="No posts found"
+        showSearch={false}
+        actions={({ row }) => {
+          const p = row.original
+          return (
+            <>
+              <a
+                href={`/blog/${p.slug}`}
+                target="_blank" rel="noopener noreferrer"
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Eye size={13} />
+                View
+              </a>
+              <Separator orient="vertical" className="my-1.5" />
+              <button
+                onClick={() => router.push(`/dashboard/blog/${p.id}/edit`)}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Pencil size={13} />
+                Edit
+              </button>
+              <Separator orient="vertical" className="my-1.5" />
+              {p.status === "DRAFT" && (
+                <button
+                  onClick={() => handlePublish(p.id)}
+                  disabled={actionLoading === p.id}
+                  className="flex w-full items-center gap-2 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
+                >
+                  Publish
+                </button>
+              )}
+              {p.status === "ARCHIVED" ? (
+                <button
+                  onClick={() => handleRestore(p.id)}
+                  disabled={actionLoading === p.id}
+                  className="flex w-full items-center gap-2 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
+                >
+                  Restore
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleArchive(p.id)}
+                  disabled={actionLoading === p.id}
+                  className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+                >
+                  <Archive size={13} />
+                  Archive
+                </button>
+              )}
+              <Separator orient="vertical" className="my-1.5" />
+              <a
+                href={`/dashboard/blog/${p.id}/revisions`}
+                className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+              >
+                <Clock size={13} />
+                Revisions
+              </a>
+            </>
+          )
+        }}
+      />
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={24} className="animate-spin text-muted" />
-          </div>
-        ) : posts.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-muted">
-            <p className="text-sm font-medium text-foreground/60">No posts found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted w-8"></th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Author</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Category</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Published</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {posts.map((p) => (
-                  <tr key={p.id} className="transition-colors hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => {
-                          const next = new Set(selectedIds)
-                          if (next.has(p.id)) next.delete(p.id)
-                          else next.add(p.id)
-                          setSelectedIds(next)
-                        }}
-                        className="rounded border-primary text-primary bg-transparent focus:ring-primary"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-foreground">{p.title}</p>
-                      {p.excerpt && <p className="max-w-xs truncate text-xs text-muted/70" title={p.excerpt}>{p.excerpt}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted">{p.authorName}</td>
-                    <td className="px-4 py-3 text-sm text-muted">{p.category?.name || "—"}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                          p.status === "PUBLISHED"
-                            ? "border-emerald/30 bg-emerald/10 text-emerald-700"
-                            : p.status === "DRAFT"
-                              ? "border-amber/30 bg-amber/10 text-amber-700"
-                              : "border-border bg-gray-50 text-muted"
-                        }`}
-                      >
-                        {p.status === "PUBLISHED" ? "Published" : p.status === "DRAFT" ? "Draft" : "Archived"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted tabular-nums">
-                      {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" }) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <a
-                          href={`/blog/${p.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          <Eye size={13} /> View
-                        </a>
-                        <button
-                          onClick={() => router.push(`/dashboard/blog/${p.id}/edit`)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          <Pencil size={13} /> Edit
-                        </button>
-                        {p.status === "DRAFT" && (
-                          <button
-                            onClick={() => handlePublish(p.id)}
-                            disabled={actionLoading === p.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
-                          >
-                            Publish
-                          </button>
-                        )}
-                        {p.status === "ARCHIVED" ? (
-                          <button
-                            onClick={() => handleRestore(p.id)}
-                            disabled={actionLoading === p.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald/30 bg-emerald/50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald/100 transition-colors disabled:opacity-50"
-                          >
-                            Restore
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleArchive(p.id)}
-                            disabled={actionLoading === p.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                          >
-                            <Archive size={13} /> Archive
-                          </button>
-                        )}
-                        <a
-                          href={`/dashboard/blog/${p.id}/revisions`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          <Clock size={13} /> Revisions
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="mt-4 flex justify-end">
+        {/* Pagination handled inside AdminDataGrid footer */}
       </div>
     </div>
   )

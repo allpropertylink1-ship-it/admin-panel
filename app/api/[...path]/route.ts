@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+﻿import { NextRequest, NextResponse } from "next/server"
 
-const API_BACKEND = process.env.API_BACKEND_URL || "https://api.allpropertylink.co.ke"
+const API_BACKEND = process.env.API_BACKEND_URL || "https://api.allpropertylink.com"
 
 async function proxy(req: NextRequest, key: string) {
   const url = new URL(req.url)

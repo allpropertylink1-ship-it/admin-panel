@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState, useEffect } from "react"
 import { X, Loader2 } from "@/components/ui/icons"
@@ -53,7 +53,7 @@ export default function AgentModal({ open, editingAgent, formLoading, formError,
             <label className="mb-1.5 block text-sm font-medium" htmlFor="modal-email">Email Address</label>
             <input id="modal-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               className="rounded-xl border border-border bg-background px-4 py-2.5 text-sm w-full placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-              placeholder="agent@allpropertylink.co.ke" />
+              placeholder="agent@allpropertylink.com" />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium" htmlFor="modal-phone">Phone Number</label>

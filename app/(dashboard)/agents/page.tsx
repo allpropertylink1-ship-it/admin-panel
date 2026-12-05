@@ -11,12 +11,14 @@ import {
 import { AgentCredentialsModal } from "./AgentCredentialsModal"
 import { AgentEmailChangeModal } from "./AgentEmailChangeModal"
 import { AgentResendInviteModal } from "./AgentResendInviteModal"
-import { TablePagination } from "@/components/shared/TablePagination"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import type { Agent } from "./types"
 import AgentFilters from "./AgentFilters"
 import AgentModal from "./AgentModal"
 import AgentActions from "./AgentActions"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
+
+import type { Agent } from "./types"
 
 const statusBadge = (status: string) => {
   const colors: Record<string, string> = {
@@ -29,6 +31,92 @@ const statusBadge = (status: string) => {
     colors[status] ?? "bg-gray-100 text-gray-500 ring-gray-200"
   )
 }
+
+const agentColumns: ColumnDef<any, Agent>[] = [
+  {
+    accessorKey: "agentCode",
+    id: "agentCode",
+    header: "APL Rep Code",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono gap-1">
+        <Hash size={12} /> {row.original.agentCode}
+      </span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: false,
+    meta: { cellClassName: "hidden sm:table-cell sticky left-[2.5rem] z-10 bg-white border-r border-border" },
+  },
+  {
+    accessorKey: "fullName",
+    id: "fullName",
+    header: "Full Name",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="font-medium">{row.original.fullName}</span>
+    ),
+    size: 140,
+    enableSorting: true,
+    enableHiding: false,
+    meta: { cellClassName: "hidden sm:table-cell sticky left-[11.5rem] z-10 bg-white border-r border-border font-medium" },
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="text-muted">{row.original.email}</span>
+    ),
+    size: 140,
+    enableSorting: true,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "phone",
+    id: "phone",
+    header: "Phone",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="text-muted">{row.original.phone}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className={statusBadge(row.original.status)}>{row.original.status}</span>
+    ),
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "referrals",
+    id: "referrals",
+    header: "Referrals",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="text-center font-medium">{row.original._count?.users ?? 0}</span>
+    ),
+    size: 80,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Created",
+    cell: ({ row }: { row: Row<any, Agent> }) => (
+      <span className="text-muted text-xs">{new Date(row.original.createdAt).toLocaleDateString()}</span>
+    ),
+    size: 120,
+    enableSorting: true,
+    enableHiding: true,
+  },
+]
 
 export default function AgentsPage() {
   const router = useRouter()
@@ -52,8 +140,6 @@ export default function AgentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Agent | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-
   const [suspendTarget, setSuspendTarget] = useState<Agent | null>(null)
   const [suspendReason, setSuspendReason] = useState("")
   const [suspendLoading, setSuspendLoading] = useState(false)
@@ -66,6 +152,8 @@ export default function AgentsPage() {
   const [resendInviteTarget, setResendInviteTarget] = useState<Agent | null>(null)
   const [resendInviteLoading, setResendInviteLoading] = useState(false)
   const [resendInviteDone, setResendInviteDone] = useState(false)
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   useEffect(() => {
     const t = window.setTimeout(() => { setDebouncedSearch(search); setPage(1) }, 300)
@@ -293,101 +381,43 @@ export default function AgentsPage() {
             />
           </div>
 
-          <div className="overflow-x-auto">
-            {loading ? (
-              <table className="w-full min-w-[800px] text-sm">
-                <tbody className="divide-y divide-border">
-                  <TableSkeleton columns={[
-                    { width: "w-28" }, { width: "w-40" }, { width: "w-48" }, { width: "w-32" }, { width: "w-20" }, { width: "w-12" }, { width: "w-28" }, { width: "w-20" }
-                  ]} rows={6} checkbox />
-                </tbody>
-              </table>
-            ) : agents.length === 0 ? (
-              <table className="w-full min-w-[800px] text-sm">
-                <tbody>
-                  <tr>
-                    <td colSpan={9} className="py-16 text-center">
-                      <Users size={40} className="mx-auto opacity-30 text-muted" />
-                      <p className="mt-3 text-sm text-muted">{debouncedSearch ? "No representatives match your search." : "No representatives yet. Add the first one."}</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            ) : (
-              <table className="w-full min-w-[800px] text-sm">
-                <thead className="sticky top-0 z-10">
-                  <tr className="border-b border-border bg-gray-50/80 text-xs font-semibold uppercase tracking-wider text-muted">
-                    <th className="w-10 px-2 py-3.5 text-left sticky left-0 z-sticky bg-gray-50/80 border-r border-border">
-                      <input type="checkbox"
-                        checked={agents.length > 0 && selectedIds.length === agents.length}
-                        onChange={() => {
-                          if (selectedIds.length === agents.length) { setSelectedIds([]) }
-                          else { setSelectedIds(agents.map(a => a.id)) }
-                        }}
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                      />
-                    </th>
-                    <th className="px-4 py-3 text-left hidden sm:table-cell sticky left-[2.5rem] z-10 bg-gray-50/80 border-r border-border">APL Rep Code</th>
-                    <th className="px-4 py-3 text-left hidden sm:table-cell sticky left-[11.5rem] z-10 bg-gray-50/80 border-r border-border">Full Name</th>
-                    <th className="px-4 py-3 text-left">Email</th>
-                    <th className="px-4 py-3 text-left">Phone</th>
-                    <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-center">Referrals</th>
-                    <th className="px-4 py-3 text-left">Created</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {agents.map((agent) => (
-                    <tr key={agent.id} onClick={() => router.push(`/agents/${agent.id}`)} className={cn("hover:bg-primary-50/30 cursor-pointer transition-colors", selectedIds.includes(agent.id) && "bg-primary/5")}>
-                      <td className="w-10 px-2 py-3 text-center sticky left-0 z-sticky bg-white border-r border-border">
-                        <input type="checkbox"
-                          checked={selectedIds.includes(agent.id)}
-                          onChange={() => setSelectedIds(prev => prev.includes(agent.id) ? prev.filter(id => id !== agent.id) : [...prev, agent.id])}
-                          className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                        />
-                      </td>
-                      <td className="px-4 py-3 hidden sm:table-cell sticky left-[2.5rem] z-10 bg-white border-r border-border">
-                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono gap-1">
-                          <Hash size={12} /> {agent.agentCode}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 hidden sm:table-cell sticky left-[11.5rem] z-10 bg-white border-r border-border font-medium">{agent.fullName}</td>
-                      <td className="px-4 py-3 text-muted">{agent.email}</td>
-                      <td className="px-4 py-3 text-muted">{agent.phone}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={statusBadge(agent.status)}>{agent.status}</span>
-                      </td>
-                      <td className="px-4 py-3 text-center font-medium">{agent._count.users}</td>
-                      <td className="px-4 py-3 text-muted text-xs">{new Date(agent.createdAt).toLocaleDateString()}</td>
-                      <td className="px-4 py-3 text-right">
-                        <AgentActions
-                          agent={agent}
-                          suspendTarget={suspendTarget}
-                          deleteTarget={deleteTarget}
-                          suspendReason={suspendReason}
-                          suspendLoading={suspendLoading}
-                          deleteLoading={deleteLoading}
-                          onEdit={() => openEditModal(agent)}
-                          onSuspend={() => setSuspendTarget(agent)}
-                          onReactivate={() => handleReactivate(agent.id)}
-                          onResendInvite={() => setResendInviteTarget(agent)}
-                          onDeleteConfirm={() => setDeleteTarget(agent)}
-                          onSuspendReasonChange={setSuspendReason}
-                          onSuspendConfirm={handleSuspend}
-                          onSuspendCancel={() => { setSuspendTarget(null); setSuspendReason("") }}
-                          onDeleteCancel={() => setDeleteTarget(null)}
-                          onDeleteConfirmAction={handleDelete}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <TablePagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+          <AdminDataGrid
+            data={agents}
+            columns={agentColumns as any}
+            totalCount={total}
+            page={page}
+            pageSize={20}
+            onPageChange={setPage}
+            enableSelection
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            loading={loading}
+            emptyMessage={debouncedSearch ? "No representatives match your search." : "No representatives yet. Add the first one."}
+            showSearch={false}
+            actions={({ row }) => {
+              const agent = row.original
+              return (
+                <AgentActions
+                  agent={agent}
+                  suspendTarget={suspendTarget}
+                  deleteTarget={deleteTarget}
+                  suspendReason={suspendReason}
+                  suspendLoading={suspendLoading}
+                  deleteLoading={deleteLoading}
+                  onEdit={() => openEditModal(agent)}
+                  onSuspend={() => setSuspendTarget(agent)}
+                  onReactivate={() => handleReactivate(agent.id)}
+                  onResendInvite={() => setResendInviteTarget(agent)}
+                  onDeleteConfirm={() => setDeleteTarget(agent)}
+                  onSuspendReasonChange={setSuspendReason}
+                  onSuspendConfirm={handleSuspend}
+                  onSuspendCancel={() => { setSuspendTarget(null); setSuspendReason("") }}
+                  onDeleteCancel={() => setDeleteTarget(null)}
+                  onDeleteConfirmAction={handleDelete}
+                />
+              )
+            }}
+          />
 
           <BulkActionsBar
             selectedIds={selectedIds}

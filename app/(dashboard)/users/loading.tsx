@@ -27,29 +27,29 @@ export default function Loading() {
           </div>
           <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-gray-50/80">
+              <div className="w-full text-sm">
+                <div className="border-b border-border bg-gray-50/80">
+                  <div className="flex px-4 py-3.5">
                     {Array.from({ length: 8 }).map((_, i) => (
-                      <th key={i} className="px-4 py-3.5">
-                        <Skeleton className="h-3 w-16" />
-                      </th>
+                      <div key={i} className="w-16">
+                        <Skeleton className="h-3" />
+                      </div>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                  </div>
+                </div>
+                <div className="divide-y divide-border">
                   {Array.from({ length: 8 }).map((_, r) => (
-                    <tr key={r} className="animate-pulse">
-                      <td className="w-10 px-2 py-3"><Skeleton className="h-4 w-4 rounded" /></td>
+                    <div key={r} className="flex px-4 py-3 animate-pulse">
+                      <div className="w-10"><Skeleton className="h-4 w-4 rounded" /></div>
                       {Array.from({ length: 7 }).map((_, j) => (
-                        <td key={j} className="px-4 py-4">
+                        <div key={j} className="px-4 py-4">
                           <Skeleton className={`h-4 rounded ${j === 0 ? "w-32" : j === 1 ? "w-40" : "w-20"}`} />
-                        </td>
+                        </div>
                       ))}
-                    </tr>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -7,9 +7,9 @@ import {
   Filter, RefreshCw,
   AlertCircle, ClipboardList,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { ExportButton } from "@/components/shared/ExportButton"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface AuditEntry {
   id: string
@@ -62,8 +62,99 @@ const actionColor: Record<string, string> = {
   SERVICE_CONTACT_REVEAL: "bg-violet-50 text-violet-700",
 }
 
-const auditColumns = [
-  { width: "w-24" }, { width: "w-20" }, { width: "w-28" }, { width: "w-28" }, { width: "w-16" }, { width: "w-28" },
+const auditColumns: ColumnDef<any, AuditEntry>[] = [
+  {
+    accessorKey: "action",
+    id: "action",
+    header: "Action",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+      <span className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        actionColor[row.original.action] || "bg-gray-100 text-gray-600"
+      )}>
+        {row.original.action}
+      </span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: false,
+    meta: { cellClassName: "whitespace-nowrap" },
+  },
+  {
+    accessorKey: "entityType",
+    id: "entityType",
+    header: "Entity Type",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+      <span className="whitespace-nowrap font-medium text-foreground">
+        {row.original.entityType}
+      </span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "whitespace-nowrap" },
+  },
+  {
+    accessorKey: "entityId",
+    id: "entityId",
+    header: "Entity ID",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+      <span className="max-w-[160px] truncate font-mono text-xs text-muted" title={row.original.entityId ?? ""}>
+        {row.original.entityId ?? "\u2014"}
+      </span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "user",
+    id: "user",
+    header: "User",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => {
+      const e = row.original
+      return (
+        <span className="whitespace-nowrap text-foreground">
+          {e.user
+            ? <><span>{`${e.user.firstName} ${e.user.lastName}`}</span>{e.userId && (
+              <span className="block font-mono text-[11px] text-muted" title={e.userId}>{e.userId.slice(0, 8)}&hellip;</span>
+            )}</>
+            : e.userId
+              ? <span className="font-mono text-xs text-muted" title={e.userId}>{e.userId.slice(0, 8)}&hellip;</span>
+              : <span className="text-muted italic">System</span>}
+        </span>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "ipAddress",
+    id: "ipAddress",
+    header: "IP Address",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+      <span className="whitespace-nowrap text-muted text-xs">{row.original.ipAddress ?? "—"}</span>
+    ),
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "whitespace-nowrap" },
+  },
+  {
+    accessorKey: "createdAt",
+    id: "createdAt",
+    header: "Date",
+    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+      <span className="whitespace-nowrap text-muted text-xs">
+        {new Date(row.original.createdAt).toLocaleDateString()}
+      </span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "whitespace-nowrap" },
+  },
 ]
 
 export default function AuditPage() {
@@ -148,95 +239,20 @@ export default function AuditPage() {
           </div>
         </div>
 
-        {error && (
-          <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 text-sm text-red-700 border-b-red-100 bg-error-50">
-            <AlertCircle size={16} className="shrink-0" />
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-sm">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Action</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Entity Type</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Entity ID</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">User</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">IP Address</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                <TableSkeleton columns={auditColumns} checkbox={false} />
-              </tbody>
-            </table>
-          </div>
-        ) : entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center text-muted">
-            <ClipboardList size={48} className="mb-3 opacity-30" />
-            <p className="text-sm font-medium text-foreground/60">No audit entries found</p>
-            <p className="mt-1 text-xs text-muted">Try a different filter</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-sm">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Action</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Entity Type</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Entity ID</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">User</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">IP Address</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {entries.map((entry) => (
-                  <tr key={entry.id} className="transition-colors hover:bg-gray-50/40">
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className={cn(
-                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        actionColor[entry.action] || "bg-gray-100 text-gray-600"
-                      )}>
-                        {entry.action}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
-                      {entry.entityType}
-                    </td>
-                    <td className="max-w-[160px] truncate px-4 py-3 font-mono text-xs text-muted" title={entry.entityId ?? ""}>
-                      {entry.entityId ?? "\u2014"}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground">
-                      {entry.user
-                        ? <><span>{`${entry.user.firstName} ${entry.user.lastName}`}</span>{entry.userId && (
-                          <span className="block font-mono text-[11px] text-muted" title={entry.userId}>{entry.userId.slice(0, 8)}&hellip;</span>
-                        )}</>
-                        : entry.userId
-                          ? <span className="font-mono text-xs text-muted" title={entry.userId}>{entry.userId.slice(0, 8)}&hellip;</span>
-                          : <span className="text-muted italic">System</span>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted">
-                      {entry.ipAddress ?? "\u2014"}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
-                      {new Date(entry.createdAt).toLocaleDateString("en-US", {
-                        month: "short", day: "numeric", year: "numeric",
-                        hour: "2-digit", minute: "2-digit",
-                      })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {meta.totalPages > 1 && (
-          <TablePagination page={page} totalPages={meta.totalPages} total={meta.total} pageSize={meta.limit} onPageChange={goToPage} />
-        )}
+        <AdminDataGrid
+          data={entries}
+          columns={auditColumns as any}
+          totalCount={meta.total}
+          page={page}
+          pageSize={meta.limit}
+          onPageChange={setPage}
+          enableSelection={false}
+          selectedIds={[]}
+          onSelectionChange={() => {}}
+          loading={loading}
+          emptyMessage="No audit entries found"
+          showSearch={false}
+        />
       </div>
     </div>
   )

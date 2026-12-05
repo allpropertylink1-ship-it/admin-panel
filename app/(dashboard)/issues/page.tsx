@@ -4,12 +4,15 @@ import { useState, useEffect, useCallback, useRef } from "react"
 import Link from "next/link"
 import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   AlertCircle, Loader2, Flag,
   ChevronDown, CheckCircle2, X,
 } from "@/components/ui/icons"
-import { TablePagination } from "@/components/shared/TablePagination"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import { Button } from "@/components/ui/button"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface QueueIssue {
   code: string
@@ -465,7 +468,25 @@ export default function IssuesPage() {
       )}
 
       {loading ? (
-        <TableSkeleton columns={[{ width: "w-40" }, { width: "w-32" }, { width: "w-24" }, { width: "w-20" }]} rows={8} />
+        <div className="space-y-3 px-4 py-3">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3 border-b border-border">
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="h-8 w-8 rounded-full" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3 w-36" />
+                </div>
+              </div>
+              <div className="mt-2 flex gap-1.5">
+                <Skeleton className="h-9 w-14 rounded" />
+                <Skeleton className="h-9 w-14 rounded" />
+              </div>
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <ChevronDown size={16} className="shrink-0 text-muted" />
+            </div>
+          ))}
+        </div>
       ) : error ? (
         <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           <AlertCircle size={16} /> {error}
@@ -556,7 +577,29 @@ export default function IssuesPage() {
               })}
             </ul>
           )}
-          <TablePagination page={data?.page ?? 1} totalPages={data?.totalPages ?? 1} total={data?.totalUsers ?? 0} pageSize={pageSize} onPageChange={setPage} />
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <span className="text-xs text-muted">
+              Showing page {data?.page ?? 1} of {data?.totalPages ?? 1}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(data?.page ?? 1) === 1}
+                onClick={() => setPage((data?.page ?? 1) - 1)}
+              >
+                Prev
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(data?.page ?? 1) >= (data?.totalPages ?? 1)}
+                onClick={() => setPage((data?.page ?? 1) + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </section>
       ) : tab === "orphans" ? (
         <section aria-label="Ownerless houses" className="overflow-hidden rounded-xl border border-border bg-card">
@@ -595,42 +638,101 @@ export default function IssuesPage() {
             (data?.duplicates ?? []).map((g) => (
               <article key={g.key} className="overflow-hidden rounded-xl border border-border bg-card">
                 <h3 className="border-b border-border px-4 py-3 text-sm font-semibold capitalize text-foreground">{g.key}</h3>
-                <div className="max-w-full overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-left text-xs">
-                    <thead className="bg-gray-50/60 text-muted">
-                      <tr>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Keep?</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Email</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Phone</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Joined</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Listings</th>
-                        <th scope="col" className="px-4 py-2.5"><span className="sr-only">Open</span></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {g.members.map((m) => (
-                        <tr key={m.id} className="hover:bg-gray-50/50">
-                          <td className="px-4 py-2.5">
-                            <label className="flex cursor-pointer items-center gap-2">
-                              <input type="radio" name={`winner-${g.key}`} value={m.id}
-                                defaultChecked={mergeWinners[g.key] === m.id || (!mergeWinners[g.key] && g.members[0].id === m.id)}
-                                onChange={() => setMergeWinners((prev) => ({ ...prev, [g.key]: m.id }))}
-                                className="h-4 w-4 accent-primary" aria-label={`Keep ${m.email || m.phone || m.id}`} />
-                              <span className="font-medium text-foreground">Keep</span>
-                            </label>
-                          </td>
-                          <td className="max-w-[220px] truncate px-4 py-2.5 text-muted">{m.email || "—"}</td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-muted tabular-nums">{m.phone || "—"}</td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-muted">{new Date(m.createdAt).toLocaleDateString()}</td>
-                          <td className="px-4 py-2.5 text-muted tabular-nums">{m.listings}</td>
-                          <td className="px-4 py-2.5">
-                            <Link href={`/users/${m.id}`} className="font-semibold text-primary hover:underline">Open</Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <AdminDataGrid
+                  data={g.members}
+                  columns={[
+                    {
+                      id: "keep",
+                      header: "Keep?",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => {
+                        const m = row.original;
+                        return (
+                          <label className="flex cursor-pointer items-center gap-2">
+                            <input type="radio" name={`winner-${g.key}`} value={m.id}
+                              defaultChecked={mergeWinners[g.key] === m.id || (!mergeWinners[g.key] && g.members[0].id === m.id)}
+                              onChange={() => setMergeWinners((prev) => ({ ...prev, [g.key]: m.id }))}
+                              className="h-4 w-4 accent-primary" aria-label={`Keep ${m.email || m.phone || m.id}`} />
+                            <span className="font-medium text-foreground">Keep</span>
+                          </label>
+                        );
+                      },
+                      size: 60,
+                      enableSorting: false,
+                      enableHiding: false,
+                    },
+                    {
+                      accessorKey: "email",
+                      id: "email",
+                      header: "Email",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                        <span className="max-w-[220px] truncate text-muted">{row.original.email || "—"}</span>
+                      ),
+                      size: 160,
+                      enableSorting: false,
+                      enableHiding: true,
+                    },
+                    {
+                      accessorKey: "phone",
+                      id: "phone",
+                      header: "Phone",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                        <span className="whitespace-nowrap text-muted tabular-nums">{row.original.phone || "—"}</span>
+                      ),
+                      size: 120,
+                      enableSorting: false,
+                      enableHiding: true,
+                    },
+                    {
+                      accessorKey: "createdAt",
+                      id: "createdAt",
+                      header: "Joined",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                        <span className="whitespace-nowrap text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
+                      ),
+                      size: 120,
+                      enableSorting: false,
+                      enableHiding: true,
+                    },
+                    {
+                      accessorKey: "listings",
+                      id: "listings",
+                      header: "Listings",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                        <span className="text-muted tabular-nums">{row.original.listings}</span>
+                      ),
+                      size: 80,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-center" },
+                    },
+                    {
+                      id: "open",
+                      header: "Open",
+                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                        <Link
+                          href={`/users/${row.original.id}`}
+                          className="font-semibold text-primary hover:underline"
+                        >
+                          Open
+                        </Link>
+                      ),
+                      size: 60,
+                      enableSorting: false,
+                      enableHiding: false,
+                      meta: { cellClassName: "text-right" },
+                    },
+                  ] as any}
+                  totalCount={g.members.length}
+                  page={1}
+                  pageSize={g.members.length}
+                  onPageChange={() => {}}
+                  enableSelection={false}
+                  selectedIds={[]}
+                  onSelectionChange={() => {}}
+                  loading={loading}
+                  emptyMessage="No members in this group."
+                  showSearch={false}
+                />
                 {g.dismissedPairs && g.dismissedPairs.length > 0 && (
                   <p className="border-t border-border bg-gray-50/60 px-4 py-2 text-[11px] text-muted">
                     {g.dismissedPairs.length} pair{g.dismissedPairs.length === 1 ? "" : "s"} already judged separate.

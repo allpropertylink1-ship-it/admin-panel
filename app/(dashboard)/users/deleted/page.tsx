@@ -3,10 +3,11 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { Search, X, AlertCircle, Archive, Trash2, Loader2 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
 import { PermissionGuard } from "@/components/PermissionGuard"
 import { cn } from "@/lib/utils"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface DeletedUser {
   id: string
@@ -27,8 +28,70 @@ interface UsersResponse {
 
 const PURGE_WINDOW_DAYS = 30
 
-const deletedUserColumns = [
-  { width: "w-40" }, { width: "w-40" }, { width: "w-32" }, { width: "w-32" }, { width: "w-24" },
+const deletedUserColumns: ColumnDef<any, DeletedUser>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }: { row: Row<any, DeletedUser> }) => {
+      const u = row.original
+      return (
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-500">
+            {u.firstName?.[0] || "?"}{u.lastName?.[0] || "?"}
+          </div>
+          <span className="font-medium text-foreground">{u.firstName || "Deleted"} {u.lastName || "User"}</span>
+        </div>
+      )
+    },
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: ({ row }: { row: Row<any, DeletedUser> }) => (
+      <span className="text-muted text-xs">{row.original.email || "—"}</span>
+    ),
+    size: 180,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "deletedAt",
+    id: "deletedAt",
+    header: "Deleted At",
+    cell: ({ row }: { row: Row<any, DeletedUser> }) => (
+      <span className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
+        {row.original.deletedAt ? new Date(row.original.deletedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
+      </span>
+    ),
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "daysUntilPurge",
+    id: "daysUntilPurge",
+    header: "Days Until Purge",
+    cell: ({ row }: { row: Row<any, DeletedUser> }) => {
+      const u = row.original
+      const days = daysUntilPurge(u.deletedAt)
+      const overdue = days === 0
+      return (
+        <span className={cn("font-medium", overdue ? "text-error" : "text-muted")}>
+          {days} day{days !== 1 ? "s" : ""}
+          {overdue && <span className="text-[10px] text-red-600 ml-1">(due now)</span>}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center tabular-nums" },
+  },
 ]
 
 function daysUntilPurge(deletedAt: string | null): number {
@@ -120,99 +183,57 @@ export default function DeletedUsersPage() {
       {error && (
         <div className="flex items-center gap-2.5 rounded-xl bg-error-50 px-4 py-3 text-sm text-red-700 border border-red-100">
           <AlertCircle size={16} className="shrink-0" />
-          <span className="flex-1">{error}</span>
-          <button onClick={fetchUsers} className="underline text-red-700 hover:text-red-800 font-medium text-sm">Retry</button>
+          {error}
+          <button onClick={fetchUsers} className="ml-auto rounded-lg bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200">Retry</button>
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-sm">
-            <thead>
-              <tr className="border-b border-border bg-gray-50/80">
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Name</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Email</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Deleted At</th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Days Until Purge</th>
-                <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? <TableSkeleton columns={deletedUserColumns} rows={8} /> : data && data.users.length > 0 ? (
-                data.users.map((user) => {
-                  const days = daysUntilPurge(user.deletedAt)
-                  const overdue = days === 0
-                  return (
-                    <tr key={user.id} className={cn("transition-colors hover:bg-gray-50/40 opacity-60", overdue && "bg-red-50")}>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-500">
-                            {user.firstName?.[0] || "?"}{user.lastName?.[0] || "?"}
-                          </div>
-                          <span className="font-medium text-foreground">{user.firstName || "Deleted"} {user.lastName || "User"}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted text-xs">{user.email || "—"}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
-                        {user.deletedAt ? new Date(user.deletedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-xs tabular-nums">
-                        <span className={cn("font-medium", overdue ? "text-error" : "text-muted")}>
-                          {days} day{days !== 1 ? "s" : ""}
-                        </span>
-                        {overdue && <span className="text-[10px] text-red-600 ml-1">(due now)</span>}
-                      </td>
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-0.5">
-                          <PermissionGuard permission="users" action="write" redirect={false}>
-                            <button
-                              onClick={() => setPurgeConfirm(user.id)}
-                              disabled={purgeLoading === user.id}
-                              className={cn("inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors", purgeLoading === user.id && "opacity-50",
-                                overdue ? "bg-error text-white hover:bg-red-700 border-error" : "text-error hover:bg-error-50 border-error/30")}
-                              title={overdue ? "Purge now (past 30-day window)" : `Purge in ${days} day${days !== 1 ? "s" : ""}`}>
-                              {purgeLoading === user.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                              {overdue ? "Purge now" : `Purge in ${days}d`}
-                            </button>
-                          </PermissionGuard>
-                          {purgeConfirm === user.id && (
-                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPurgeConfirm(null)}>
-                              <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-                                <h3 className="text-base font-semibold text-foreground">Purge account?</h3>
-                                <p className="mt-2 text-sm text-muted">This permanently removes {user.firstName} {user.lastName} and all associated data. Cannot be undone.</p>
-                                <div className="mt-5 flex justify-end gap-3">
-                                  <button onClick={() => setPurgeConfirm(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-gray-50">Cancel</button>
-                                  <button onClick={() => handlePurge(user.id)} disabled={purgeLoading === user.id}
-                                    className="rounded-xl bg-error px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">
-                                    {purgeLoading === user.id ? "Purging..." : "Purge now"}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center">
-                    <div className="flex flex-col items-center text-muted">
-                      <Archive className="mb-2 opacity-30" size={32} />
-                      <p className="text-sm">No deleted accounts found</p>
+      <AdminDataGrid
+        data={data?.users || []}
+        columns={deletedUserColumns as any}
+        totalCount={data?.total || 0}
+        page={page}
+        pageSize={data?.pageSize || 20}
+        onPageChange={setPage}
+        enableSelection={false}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        loading={loading}
+        emptyMessage="No deleted accounts"
+        showSearch={false}
+        actions={({ row }) => {
+          const u = row.original
+          return (
+            <>
+              <PermissionGuard permission="users" action="write" redirect={false}>
+                <button
+                  onClick={() => setPurgeConfirm(u.id)}
+                  disabled={purgeLoading === u.id}
+                  className="flex w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+                >
+                  {purgeLoading === u.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                  Purge
+                </button>
+                {purgeConfirm === u.id && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPurgeConfirm(null)}>
+                    <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                      <h3 className="text-base font-semibold text-foreground">Purge account?</h3>
+                      <p className="mt-2 text-sm text-muted">This permanently removes {u.firstName} {u.lastName} and all associated data. Cannot be undone.</p>
+                      <div className="mt-5 flex justify-end gap-3">
+                        <button onClick={() => setPurgeConfirm(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-gray-50">Cancel</button>
+                        <button onClick={() => handlePurge(u.id)} disabled={purgeLoading === u.id}
+                          className="rounded-xl bg-error px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50">
+                          {purgeLoading === u.id ? "Purging..." : "Purge"}
+                        </button>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {data && data.totalPages > 1 && (
-          <TablePagination page={page} totalPages={data.totalPages} total={data.total} pageSize={data.pageSize || 20} onPageChange={setPage} />
-        )}
-      </div>
+                  </div>
+                )}
+              </PermissionGuard>
+            </>
+          )
+        }}
+      />
     </div>
   )
 }

@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { Plus, Pencil, Trash2, AlertCircle } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { Separator } from "@/components/ui/separator"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface BlogTag {
   id: string
@@ -12,6 +15,51 @@ interface BlogTag {
   createdAt: string
   updatedAt: string
 }
+
+const tagColumns: ColumnDef<any, BlogTag>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }: { row: Row<any, BlogTag> }) => (
+      <span className="font-medium text-foreground">{row.original.name}</span>
+    ),
+    size: 160,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "slug",
+    id: "slug",
+    header: "Slug",
+    cell: ({ row }: { row: Row<any, BlogTag> }) => (
+      <span className="text-xs text-muted">{row.original.slug}</span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "color",
+    id: "color",
+    header: "Color",
+    cell: ({ row }: { row: Row<any, BlogTag> }) => {
+      const c = row.original
+      const colorVariant = c.color
+        ? `border-${c.color}/30 bg-${c.color}/10 text-${c.color}`
+        : "border-border bg-gray-50 text-muted"
+      return (
+        <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-medium border ${colorVariant}`}>
+          {c.color || "—"}
+        </span>
+      )
+    },
+    size: 100,
+    enableSorting: false,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+]
 
 export default function BlogTagsPage() {
   const [tags, setTags] = useState<BlogTag[]>([])
@@ -159,68 +207,41 @@ export default function BlogTagsPage() {
           </form>
         </div>
       ) : (
-        <>
-          <div className="rounded-xl border border-border bg-card shadow-sm">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Slug</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Color</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-muted">
-                      Loading…
-                    </td>
-                  </tr>
-                ) : tags.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-muted">
-                      No tags yet. Create your first tag.
-                    </td>
-                  </tr>
-                ) : (
-                  tags.map((tag) => (
-                    <tr key={tag.id} className="transition-colors hover:bg-gray-50/60">
-                      <td className="px-4 py-3">
-                        <span className="font-medium text-foreground">{tag.name}</span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted">{tag.slug}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-medium border ${
-                          tag.color ? `border-${tag.color}/30 bg-${tag.color}/10 text-${tag.color}` : "border-border bg-gray-50 text-muted"
-                        }`}>
-                          {tag.color || "—"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleEdit(tag)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                          >
-                            <Pencil size={13} /> Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(tag.id)}
-                            disabled={deletingId === tag.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
-                          >
-                            <Trash2 size={13} /> Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <AdminDataGrid
+          data={tags}
+          columns={tagColumns as any}
+          totalCount={tags.length}
+          page={1}
+          pageSize={tags.length}
+          onPageChange={() => {}}
+          enableSelection={false}
+          selectedIds={[]}
+          onSelectionChange={() => {}}
+          loading={loading}
+          emptyMessage="No tags yet. Create your first tag."
+          showSearch={false}
+          actions={({ row }) => {
+            const tag = row.original
+            return (
+              <>
+                <button
+                  onClick={() => handleEdit(tag)}
+                  className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+                >
+                  <Pencil size={13} /> Edit
+                </button>
+                <Separator orient="vertical" className="my-1.5" />
+                <button
+                  onClick={() => handleDelete(tag.id)}
+                  disabled={deletingId === tag.id}
+                  className="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-error hover:bg-error-50 transition-colors disabled:opacity-50"
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              </>
+            )
+          }}
+        />
       )}
     </div>
   )

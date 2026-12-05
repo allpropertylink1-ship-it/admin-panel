@@ -15,28 +15,28 @@ export default function Loading() {
             ))}
           </div>
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-card text-muted">
-                <tr>
+            <div className="w-full text-left text-sm">
+              <div className="bg-card text-muted">
+                <div className="flex px-4 py-3">
                   {Array.from({ length: 7 }).map((_, i) => (
-                    <th key={i} className="px-4 py-3">
-                      <Skeleton className="h-3 w-16" />
-                    </th>
+                    <div key={i} className="w-16">
+                      <Skeleton className="h-3" />
+                    </div>
                   ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                </div>
+              </div>
+              <div className="divide-y divide-border">
                 {Array.from({ length: 6 }).map((_, r) => (
-                  <tr key={r}>
+                  <div key={r} className="flex px-4 py-3">
                     {Array.from({ length: 7 }).map((_, c) => (
-                      <td key={c} className="px-4 py-3">
+                      <div key={c} className="px-4 py-3">
                         <Skeleton className={`h-4 ${c === 0 ? "w-4" : c === 1 ? "w-32" : c === 2 ? "w-40" : "w-20"}`} />
-                      </td>
+                      </div>
                     ))}
-                  </tr>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>

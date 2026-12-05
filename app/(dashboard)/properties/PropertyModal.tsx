@@ -4,6 +4,8 @@
 import { useState, useEffect } from "react"
 import { api } from "@/lib/api-client"
 import { X, Loader2, Building2, DollarSign, Home, MapPin, Bed, Bath, Expand, Globe, Calendar } from "@/components/ui/icons"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface ModalUnit {
   id: string
@@ -140,39 +142,120 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">
                   Unit configurations ({(property.units ?? detail.units ?? []).length})
                 </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px] border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-border text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        <th scope="col" className="py-1.5 pr-3">Configuration</th>
-                        <th scope="col" className="py-1.5 pr-3">Beds</th>
-                        <th scope="col" className="py-1.5 pr-3">Baths</th>
-                        <th scope="col" className="py-1.5 pr-3">Area</th>
-                        <th scope="col" className="py-1.5 pr-3">Price</th>
-                        <th scope="col" className="py-1.5">Avail.</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(property.units ?? detail.units ?? []).map((u) => (
-                        <tr key={u.id} className="border-b border-border last:border-0">
-                          <td className="py-2 pr-3 font-medium text-foreground">
-                            {unitConfigLabel(u.configuration)}
-                            {u.label && <span className="block text-xs font-normal text-muted">{u.label}</span>}
-                          </td>
-                          <td className="py-2 pr-3 tabular-nums text-muted">{u.bedrooms ?? "—"}</td>
-                          <td className="py-2 pr-3 tabular-nums text-muted">{u.bathrooms ?? "—"}</td>
-                          <td className="py-2 pr-3 tabular-nums text-muted">{u.area != null ? Number(u.area).toLocaleString() : "—"}</td>
-                          <td className="py-2 pr-3 font-medium tabular-nums text-foreground">
+                <AdminDataGrid
+                  data={property.units ?? detail.units ?? []}
+                  columns={[
+                    {
+                      accessorKey: "configuration",
+                      id: "configuration",
+                      header: "Configuration",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                        const u = row.original
+                        return (
+                          <div>
+                            <span className="font-medium text-foreground">
+                              {unitConfigLabel(u.configuration)}
+                            </span>
+                            {u.label && (
+                              <span className="block text-xs font-normal text-muted">
+                                {u.label}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      },
+                      size: 160,
+                      enableSorting: false,
+                      enableHiding: false,
+                    },
+                    {
+                      accessorKey: "bedrooms",
+                      id: "bedrooms",
+                      header: "Beds",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                        <span className="tabular-nums text-muted">
+                          {row.original.bedrooms ?? "—"}
+                        </span>
+                      ),
+                      size: 60,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-center" },
+                    },
+                    {
+                      accessorKey: "bathrooms",
+                      id: "bathrooms",
+                      header: "Baths",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                        <span className="tabular-nums text-muted">
+                          {row.original.bathrooms ?? "—"}
+                        </span>
+                      ),
+                      size: 60,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-center" },
+                    },
+                    {
+                      accessorKey: "area",
+                      id: "area",
+                      header: "Area",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                        <span className="tabular-nums text-muted">
+                          {row.original.area != null ? Number(row.original.area).toLocaleString() : "—"}
+                        </span>
+                      ),
+                      size: 80,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-center" },
+                    },
+                    {
+                      accessorKey: "price",
+                      id: "price",
+                      header: "Price",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                        const u = row.original
+                        return (
+                          <span className="font-medium tabular-nums text-foreground">
                             {u.price != null ? formatPrice(Number(u.price), property.currency, u.listingPurpose ?? property.listingPurpose) : "—"}
-                          </td>
-                          <td className="py-2 tabular-nums text-muted">
+                          </span>
+                        )
+                      },
+                      size: 100,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-right" },
+                    },
+                    {
+                      accessorKey: "availability",
+                      id: "availability",
+                      header: "Avail.",
+                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                        const u = row.original
+                        return (
+                          <span className="tabular-nums text-muted">
                             {u.availableUnits != null && u.totalUnits != null ? `${u.availableUnits}/${u.totalUnits}` : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </span>
+                        )
+                      },
+                      size: 80,
+                      enableSorting: false,
+                      enableHiding: true,
+                      meta: { cellClassName: "text-center" },
+                    },
+                  ] as any}
+                  totalCount={(property.units ?? detail.units ?? []).length}
+                  page={1}
+                  pageSize={(property.units ?? detail.units ?? []).length}
+                  onPageChange={() => {}}
+                  enableSelection={false}
+                  selectedIds={[]}
+                  onSelectionChange={() => {}}
+                  loading={detailLoading}
+                  emptyMessage="No unit configurations."
+                  showSearch={false}
+                />
               </div>
             )}
 

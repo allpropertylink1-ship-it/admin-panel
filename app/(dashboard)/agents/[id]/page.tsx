@@ -12,6 +12,8 @@ import {
   Search, Lock, Receipt,
 } from "@/components/ui/icons"
 import { absUpload } from "@/lib/img";
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface ReferredUser {
   id: string; firstName: string; lastName: string; email: string | null
@@ -417,50 +419,114 @@ async function handleResetPassword() {
               <p className="text-sm text-muted">No claims yet for this representative.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-background/50">
-                    <th className="px-4 py-3 text-left font-medium text-muted text-xs uppercase tracking-wider">Property</th>
-                    <th className="px-4 py-3 text-right font-medium text-muted text-xs uppercase tracking-wider">Amount</th>
-                    <th className="px-4 py-3 text-right font-medium text-muted text-xs uppercase tracking-wider">Modified</th>
-                    <th className="px-4 py-3 text-center font-medium text-muted text-xs uppercase tracking-wider">Status</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted text-xs uppercase tracking-wider">Date</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted text-xs uppercase tracking-wider">Notes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {claims.map((c) => (
-                    <tr key={c.id} className="hover:bg-primary-50/20 transition-colors">
-                      <td className="px-4 py-3 text-muted max-w-[200px] truncate">{c.referredUser ? `${c.referredUser.firstName} ${c.referredUser.lastName}` : "—"}</td>
-                      <td className="px-4 py-3 text-right font-medium text-foreground tabular-nums">{fmtCurr(Number(c.amount))}</td>
-                      <td className="px-4 py-3 text-right text-muted text-xs tabular-nums">
-                        {c.adminModifiedAmount ? fmtCurr(Number(c.adminModifiedAmount)) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-                          c.status === "PAID" ? "bg-success/10 text-success" :
-                          c.status === "PENDING" ? "bg-warning/10 text-warning" :
-                          c.status === "AWAITING_AGENT_ACCEPTANCE" ? "bg-blue-50 text-blue-600" :
-                          "bg-error/10 text-error"
-                        )}>
-                          {c.status === "PAID" ? <CheckCircle size={12} /> :
-                           c.status === "PENDING" ? <Clock size={12} /> : <XCircle size={12} />}
-                          {c.status === "AWAITING_AGENT_ACCEPTANCE" ? "AWAITING REP" : c.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-muted text-xs tabular-nums">
-                        {c.paidAt ? new Date(c.paidAt).toLocaleDateString() : new Date(c.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-muted text-xs max-w-[150px] truncate">
-                        {c.adminNotes || c.agentNotes || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminDataGrid
+              data={claims}
+              columns={[
+                {
+                  accessorKey: "referredUser",
+                  id: "referredUser",
+                  header: "Property",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                    <span className="text-muted max-w-[200px] truncate">
+                      {row.original.referredUser ? `${row.original.referredUser.firstName} ${row.original.referredUser.lastName}` : "—"}
+                    </span>
+                  ),
+                  size: 160,
+                  enableSorting: false,
+                  enableHiding: false,
+                },
+                {
+                  accessorKey: "amount",
+                  id: "amount",
+                  header: "Amount",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                    <span className="font-medium text-foreground tabular-nums text-right">
+                      {fmtCurr(Number(row.original.amount))}
+                    </span>
+                  ),
+                  size: 100,
+                  enableSorting: false,
+                  enableHiding: true,
+                  meta: { cellClassName: "text-right" },
+                },
+                {
+                  accessorKey: "adminModifiedAmount",
+                  id: "adminModifiedAmount",
+                  header: "Modified",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                    <span className="text-muted text-xs tabular-nums text-right">
+                      {row.original.adminModifiedAmount ? fmtCurr(Number(row.original.adminModifiedAmount)) : "—"}
+                    </span>
+                  ),
+                  size: 100,
+                  enableSorting: false,
+                  enableHiding: true,
+                  meta: { cellClassName: "text-right" },
+                },
+                {
+                  accessorKey: "status",
+                  id: "status",
+                  header: "Status",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => {
+                    const c = row.original
+                    const statusVariant = c.status === "PAID" ? "bg-success/10 text-success" :
+                      c.status === "PENDING" ? "bg-warning/10 text-warning" :
+                      c.status === "AWAITING_AGENT_ACCEPTANCE" ? "bg-blue-50 text-blue-600" :
+                      "bg-error/10 text-error"
+                    return (
+                      <span className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+                        statusVariant
+                      )}>
+                        {c.status === "PAID" ? <CheckCircle size={12} /> :
+                         c.status === "PENDING" ? <Clock size={12} /> : <XCircle size={12} />}
+                        {c.status === "AWAITING_AGENT_ACCEPTANCE" ? "AWAITING REP" : c.status}
+                      </span>
+                    )
+                  },
+                  size: 100,
+                  enableSorting: false,
+                  enableHiding: true,
+                  meta: { cellClassName: "text-center" },
+                },
+                {
+                  accessorKey: "date",
+                  id: "date",
+                  header: "Date",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                    <span className="text-muted text-xs tabular-nums">
+                      {row.original.paidAt ? new Date(row.original.paidAt).toLocaleDateString() : new Date(row.original.createdAt).toLocaleDateString()}
+                    </span>
+                  ),
+                  size: 100,
+                  enableSorting: false,
+                  enableHiding: true,
+                },
+                {
+                  accessorKey: "notes",
+                  id: "notes",
+                  header: "Notes",
+                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                    <span className="text-muted text-xs max-w-[150px] truncate">
+                      {row.original.adminNotes || row.original.agentNotes || "—"}
+                    </span>
+                  ),
+                  size: 120,
+                  enableSorting: false,
+                  enableHiding: true,
+                },
+              ] as any}
+              totalCount={claims.length}
+              page={1}
+              pageSize={claims.length}
+              onPageChange={() => {}}
+              enableSelection={false}
+              selectedIds={[]}
+              onSelectionChange={() => {}}
+              loading={false}
+              emptyMessage="No claims yet for this representative."
+              showSearch={false}
+            />
           )}
         </div>
       )}

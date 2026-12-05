@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import {
   RefreshCw, AlertCircle, Shield, ShieldAlert, Lock, Users, Activity, Clock,
 } from "@/components/ui/icons"
-import { TableSkeleton } from "@/components/shared/TableSkeleton"
-import { TablePagination } from "@/components/shared/TablePagination"
+import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 interface LockedAccount {
   id: string
@@ -69,7 +69,6 @@ interface SecurityOverview {
   adminsWithout2FA: { count: number; sample: AdminSample[] }
 }
 
-const lockedColumns = [{ width: "w-28" }, { width: "w-32" }, { width: "w-16" }, { width: "w-28" }]
 const LOCKED_PAGE_SIZE = 10
 
 function formatDate(value: string | null) {
@@ -99,6 +98,58 @@ function SectionCard({ title, subtitle, icon, children }: {
     </section>
   )
 }
+
+const lockedColumns: ColumnDef<any, LockedAccount>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Account",
+    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+      <span className="whitespace-nowrap font-medium text-foreground">
+        {row.original.firstName} {row.original.lastName}
+      </span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+      <span className="whitespace-nowrap text-muted">{row.original.email ?? "—"}</span>
+    ),
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
+    accessorKey: "attempts",
+    id: "attempts",
+    header: "Attempts",
+    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+      <span className="whitespace-nowrap tabular-nums text-foreground">{row.original.failedLoginAttempts}</span>
+    ),
+    size: 80,
+    enableSorting: true,
+    enableHiding: true,
+    meta: { cellClassName: "text-center" },
+  },
+  {
+    accessorKey: "lockedUntil",
+    id: "lockedUntil",
+    header: "Locked Until",
+    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+      <span className="whitespace-nowrap text-xs text-muted tabular-nums">
+        {formatDate(row.original.lockedUntil)}
+      </span>
+    ),
+    size: 120,
+    enableSorting: false,
+    enableHiding: true,
+  },
+]
 
 export default function SecurityPage() {
   const [overview, setOverview] = useState<SecurityOverview | null>(null)
@@ -155,21 +206,20 @@ export default function SecurityPage() {
 
       {loading ? (
         <div className="rounded-xl border border-border bg-card shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-sm">
-              <thead>
-                <tr className="border-b border-border bg-gray-50/80">
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Account</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Email</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Attempts</th>
-                  <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted">Locked Until</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                <TableSkeleton columns={lockedColumns} checkbox={false} />
-              </tbody>
-            </table>
-          </div>
+          <AdminDataGrid
+            data={[]}
+            columns={lockedColumns as any}
+            totalCount={0}
+            page={lockedPage}
+            pageSize={LOCKED_PAGE_SIZE}
+            onPageChange={setLockedPage}
+            enableSelection={false}
+            selectedIds={[]}
+            onSelectionChange={() => {}}
+            loading
+            emptyMessage="Loading locked accounts..."
+            showSearch={false}
+          />
         </div>
       ) : !overview ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card py-20 text-center text-muted">
@@ -188,40 +238,19 @@ export default function SecurityPage() {
               <p className="text-sm text-muted">No accounts are currently locked.</p>
             ) : (
               <>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-gray-50/80">
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Account</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Email</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Attempts</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Locked Until</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {lockedSlice.map((account) => (
-                        <tr key={account.id} className="transition-colors hover:bg-gray-50/40">
-                          <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
-                            {account.firstName} {account.lastName}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-muted">{account.email ?? "—"}</td>
-                          <td className="whitespace-nowrap px-4 py-3 tabular-nums text-foreground">
-                            {account.failedLoginAttempts}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
-                            {formatDate(account.lockedUntil)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <TablePagination
+                <AdminDataGrid
+                  data={lockedSlice}
+                  columns={lockedColumns as any}
+                  totalCount={locked.length}
                   page={lockedPageSafe}
-                  totalPages={lockedTotalPages}
-                  total={locked.length}
                   pageSize={LOCKED_PAGE_SIZE}
                   onPageChange={setLockedPage}
+                  enableSelection={false}
+                  selectedIds={[]}
+                  onSelectionChange={() => {}}
+                  loading={loading}
+                  emptyMessage="No accounts are currently locked."
+                  showSearch={false}
                 />
               </>
             )}

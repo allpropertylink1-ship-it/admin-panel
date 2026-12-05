@@ -1,4 +1,4 @@
-const API_BASE = "https://api.allpropertylink.co.ke"
+﻿const API_BASE = "https://api.allpropertylink.com"
 
 /**
  * Absolutize DB-relative /uploads/* paths (cPanel migration safety).
