@@ -8,6 +8,7 @@ import {
   SortingState,
   getCoreRowModel,
   getSortedRowModel,
+  getPaginationRowModel,
   flexRender,
   type Table,
   type Row,
@@ -108,8 +109,8 @@ export function AdminDataGrid<T>({
             header: ({ table }: any) => (
               <Checkbox
                 checked={
-                  table?.getIsAllPageRowsSelected() &&
-                  table?.getPage()?.length > 0
+                  table.getIsAllPageRowsSelected() &&
+                  table.getPage().length > 0
                 }
                 onCheckedChange={(checked: boolean) =>
                   table.toggleAllPageRowsSelected(checked)
@@ -152,13 +153,14 @@ export function AdminDataGrid<T>({
   const table = useReactTable({
     columns: allColumns,
     data,
-    // NOTE: data is already server-paginated (pages pass the current page's slice
-    // plus totalCount). We intentionally do NOT wire getPaginationRowModel here —
-    // that would double-paginate and produce zero rows on anything but page 1.
-    // Pagination is driven externally via the page/pageSize/onPageChange props.
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     initialState: {
+      pagination: {
+        pageIndex,
+        pageSize,
+      },
       sorting,
       columnVisibility,
     } as any,
@@ -361,7 +363,7 @@ export function AdminDataGrid<T>({
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-border bg-gray-50/80 sticky top-0 z-10">
                 {visibleColumns.map((col: any) => {
