@@ -203,7 +203,7 @@ export function AdminDataGrid<T>({
 
   const renderStatusBadge = (value: string | undefined) => {
     if (!value) {
-      return <span className="text-muted-foreground text-xs">—</span>
+      return <span className="text-muted-foreground text-xs">-</span>
     }
     const v = String(value).toUpperCase()
     const variantMap: Record<string, string> = {
@@ -566,7 +566,7 @@ function ActionsMenu<T>({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button className="size-7" size="icon" variant="ghost">
+        <Button className="size-7" size="icon" variant="ghost" aria-label="More actions">
           <Menu className="shrink-0" />
         </Button>
       </PopoverTrigger>
