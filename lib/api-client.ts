@@ -1,5 +1,4 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BACKEND_URL || "https://api.allpropertylink.co.ke"
+const API_BASE = process.env.NEXT_PUBLIC_API_BACKEND_URL || ""
 
 interface ApiResponse<T = unknown> {
   data?: T
