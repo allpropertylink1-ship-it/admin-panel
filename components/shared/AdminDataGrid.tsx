@@ -2,13 +2,13 @@
 
 import { useMemo, useState, useCallback } from "react"
 import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-  createCoreRowModel,
-  createSortedRowModel,
-  createPaginatedRowModel,
+  useReactTable,
+  ColumnDef,
+  PaginationState,
+  SortingState,
+  getCoreRowModel,
+  getSortedRowModel,
+  getPaginationRowModel,
   flexRender,
   type Table,
   type Row,
@@ -49,7 +49,7 @@ import { toast } from "sonner"
 
 export interface AdminDataGridProps<T> {
   data: T[]
-  columns: ColumnDef<any, any>[]
+  columns: ColumnDef<T, any>[]
   totalCount: number
   page: number
   pageSize: number
@@ -57,7 +57,7 @@ export interface AdminDataGridProps<T> {
   enableSelection?: boolean
   selectedIds: string[]
   onSelectionChange: (ids: string[]) => void
-  actions?: (props: { row: Row<any, any> }) => React.ReactNode
+  actions?: (props: { row: Row<T> }) => React.ReactNode
   className?: string
   loading?: boolean
   emptyMessage?: string
@@ -101,7 +101,7 @@ export function AdminDataGrid<T>({
 
   const pageIndex = page - 1
 
-  const allColumns = useMemo<any[]>(() => [
+  const allColumns = useMemo<ColumnDef<T, any>[]>(() => [
     ...(enableSelection
       ? [
           {
@@ -118,7 +118,7 @@ export function AdminDataGrid<T>({
                 aria-label="Select all"
               />
             ),
-            cell: ({ row }: any) => (
+            cell: ({ row }: { row: Row<T> }) => (
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(checked: boolean) =>
@@ -139,8 +139,8 @@ export function AdminDataGrid<T>({
           {
             id: "actions",
             header: "",
-            cell: ({ row }: any) => (
-              <ActionsMenu row={row} renderActions={actions} />
+            cell: ({ row }: { row: Row<T> }) => (
+              <ActionsMenu row={row} renderActions={actions as any} />
             ),
             enableSorting: false,
             enableHiding: false,
@@ -150,20 +150,19 @@ export function AdminDataGrid<T>({
       : []),
   ], [columns, enableSelection, actions])
 
-  const table = useTable({
-    columns: allColumns as any,
+  const table = useReactTable({
+    columns: allColumns,
     data,
-    getCoreRowModel: createCoreRowModel(),
-    getSortedRowModel: createSortedRowModel(),
-    getPaginationRowModel: createPaginatedRowModel(),
-    state: {
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
       pagination: {
         pageIndex,
         pageSize,
       },
       sorting,
       columnVisibility,
-      columnOrder: allColumns.map((c: any) => c.id),
     } as any,
     onPaginationChange: (updater: any) => {
       const next =
@@ -175,10 +174,11 @@ export function AdminDataGrid<T>({
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     manualSorting: true,
-    getRowId: (row: any, index: number) => {
-      return row.id ?? index
+    getRowId: (row: T, index: number) => {
+      const rowAny = row as any
+      return rowAny.id ?? index
     },
-  } as any)
+  }) as any
 
   const pageCount = Math.ceil(totalCount / pageSize)
 
@@ -233,9 +233,9 @@ export function AdminDataGrid<T>({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-gray-50/80">
-                  {(allColumns as any[])
-                    .filter((c) => columnVisibility[c.id] !== false)
-                    .map((col: any) => (
+                  {allColumns
+                    .filter((c) => columnVisibility[c.id as string] !== false)
+                    .map((col) => (
                       <th
                         key={col.id}
                         className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted"
@@ -250,9 +250,9 @@ export function AdminDataGrid<T>({
               <tbody className="divide-y divide-border">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="animate-pulse border-b border-border">
-                    {(allColumns as any[])
-                      .filter((c) => columnVisibility[c.id] !== false)
-                      .map((col: any) => (
+                    {allColumns
+                      .filter((c) => columnVisibility[c.id as string] !== false)
+                      .map((col) => (
                         <td key={col.id} className="px-4 py-3">
                           <div className="h-4 w-3/4 rounded bg-gray-200" />
                         </td>
@@ -267,8 +267,8 @@ export function AdminDataGrid<T>({
     )
   }
 
-  const visibleColumns = (allColumns as any[]).filter(
-    (c) => columnVisibility[c.id] !== false
+  const visibleColumns = allColumns.filter(
+    (c) => columnVisibility[c.id as string] !== false
   )
 
   return (
@@ -377,12 +377,13 @@ export function AdminDataGrid<T>({
                         enableSorting
                           ? "cursor-pointer select-none hover:bg-gray-100/50"
                           : "",
-                        col.meta?.headerClassName
+                        (col.meta as any)?.headerClassName
                       )}
                       onClick={
                         enableSorting && col.accessorKey
                           ? () => {
-                              const colInstance = table.getColumn(col.id)
+                              const colInstance =
+                                table.getColumn(col.id as string)
                               const isDesc =
                                 colInstance?.getIsSorted() === "desc"
                               colInstance?.toggleSorting(
@@ -397,9 +398,10 @@ export function AdminDataGrid<T>({
                           {Header}
                           {enableSorting && (
                             <span className="ml-1 text-[10px]">
-                              {table.getColumn(col.id)?.getIsSorted() === "asc"
+                              {table.getColumn(col.id as string)?.getIsSorted() ===
+                                "asc"
                                 ? "▲"
-                                : table.getColumn(col.id)?.getIsSorted() ===
+                                : table.getColumn(col.id as string)?.getIsSorted() ===
                                   "desc"
                                 ? "▼"
                                 : ""}
@@ -409,7 +411,8 @@ export function AdminDataGrid<T>({
                       ) : (
                         flexRender(
                           Header,
-                          (table.getColumn(col.id) as any)?.getContext?.() ?? {}
+                          table.getColumn(col.id as string)?.getContext?.() ??
+                            {}
                         )
                       )}
                     </th>
@@ -486,7 +489,7 @@ export function AdminDataGrid<T>({
                             >
                               <ActionsMenu
                                 row={row}
-                                renderActions={actions || (() => null)}
+                                renderActions={actions as any}
                               />
                             </td>
                           )
@@ -497,12 +500,12 @@ export function AdminDataGrid<T>({
                             key={col.id}
                             className={cn(
                               "px-4 py-3",
-                              col.meta?.cellClassName
+                              (col.meta as any)?.cellClassName
                             )}
                             onClick={(ev) => ev.stopPropagation()}
                           >
                             {Cell
-                              ? flexRender(Cell, (row as any).getContext?.() ?? {})
+                              ? flexRender(Cell, row.getContext?.() ?? {})
                               : col.accessorKey
                               ? String(
                                   rowAny[
@@ -553,12 +556,12 @@ export function AdminDataGrid<T>({
   )
 }
 
-function ActionsMenu({
+function ActionsMenu<T>({
   row,
   renderActions,
 }: {
-  row: Row<any, any>
-  renderActions: (props: { row: Row<any, any> }) => React.ReactNode
+  row: Row<T>
+  renderActions: (props: { row: Row<T> }) => React.ReactNode
 }) {
   return (
     <Popover>

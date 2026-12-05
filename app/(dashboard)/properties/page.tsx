@@ -38,12 +38,12 @@ const purposeTabs = [
   { key: "LAND", label: "Land", purpose: "", type: "LAND" },
 ] as const
 
-const propertyColumns: ColumnDef<any, Property>[] = [
+const propertyColumns: ColumnDef<Property, any>[] = [
   {
     accessorKey: "title",
     id: "title",
     header: "Title",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <p className="max-w-xs truncate text-sm font-medium text-foreground" title={row.original.title}>
         {row.original.title}
       </p>
@@ -56,7 +56,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "price",
     id: "price",
     header: "Price",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <span className="whitespace-nowrap text-sm font-medium text-foreground">{formatRange(row.original)}</span>
     ),
     size: 120,
@@ -67,7 +67,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "type",
     id: "type",
     header: "Type",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
         <span className="text-sm text-muted">{typeLabel(row.original.propertyType)}</span>
         {purposeBadge(row.original.listingPurpose)}
@@ -83,7 +83,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "city",
     id: "city",
     header: "City",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <span className="text-sm text-muted">{row.original.city}</span>
     ),
     size: 120,
@@ -94,7 +94,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "agent",
     id: "agent",
     header: "Agent",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <span className="text-sm text-muted">
         {row.original.agent ? `${row.original.agent.firstName} ${row.original.agent.lastName}` : "—"}
       </span>
@@ -107,7 +107,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "moderationStatus",
     id: "moderationStatus",
     header: "Status",
-    cell: ({ row }: { row: Row<any, Property> }) => {
+    cell: ({ row }: { row: Row<Property> }) => {
       const p = row.original
       const statusStyle = statusConfig[p.moderationStatus] || statusConfig.DRAFT
       return (
@@ -124,7 +124,7 @@ const propertyColumns: ColumnDef<any, Property>[] = [
     accessorKey: "isPublished",
     id: "isPublished",
     header: "Published",
-    cell: ({ row }: { row: Row<any, Property> }) => (
+    cell: ({ row }: { row: Row<Property> }) => (
       <span className="text-center">
         {row.original.isPublished ? (
           <Globe size={16} className="mx-auto text-green-600" />

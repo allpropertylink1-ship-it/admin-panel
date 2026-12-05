@@ -30,12 +30,12 @@ const statusBadge = (status: string) => {
   return cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", colors[status] ?? "bg-gray-100 text-gray-600")
 }
 
-const claimColumns: ColumnDef<any, Claim>[] = [
+const claimColumns: ColumnDef<Claim, any>[] = [
   {
     accessorKey: "aplAgent",
     id: "aplAgent",
     header: "APL Representative",
-    cell: ({ row }: { row: Row<any, Claim> }) => {
+    cell: ({ row }: { row: Row<Claim> }) => {
       const c = row.original
       return (
         <div>
@@ -52,7 +52,7 @@ const claimColumns: ColumnDef<any, Claim>[] = [
     accessorKey: "referredUser",
     id: "referredUser",
     header: "Claimed for",
-    cell: ({ row }: { row: Row<any, Claim> }) => {
+    cell: ({ row }: { row: Row<Claim> }) => {
       const c = row.original
       return (
         <div className="max-w-[200px]">
@@ -69,7 +69,7 @@ const claimColumns: ColumnDef<any, Claim>[] = [
     accessorKey: "amount",
     id: "amount",
     header: "Amount",
-    cell: ({ row }: { row: Row<any, Claim> }) => {
+    cell: ({ row }: { row: Row<Claim> }) => {
       const c = row.original
       return (
         <div className="text-right font-medium">
@@ -89,7 +89,7 @@ const claimColumns: ColumnDef<any, Claim>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, Claim> }) => (
+    cell: ({ row }: { row: Row<Claim> }) => (
       <span className={statusBadge(row.original.status)}>{statusLabels[row.original.status] || row.original.status}</span>
     ),
     size: 100,
@@ -101,7 +101,7 @@ const claimColumns: ColumnDef<any, Claim>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Date",
-    cell: ({ row }: { row: Row<any, Claim> }) => (
+    cell: ({ row }: { row: Row<Claim> }) => (
       <span className="text-xs text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
     ),
     size: 120,

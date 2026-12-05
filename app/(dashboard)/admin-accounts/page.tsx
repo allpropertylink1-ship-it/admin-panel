@@ -17,12 +17,12 @@ interface Admin {
   permissions?: Record<string, { read: boolean; write: boolean }>
 }
 
-const adminColumns: ColumnDef<any, Admin>[] = [
+const adminColumns: ColumnDef<Admin, any>[] = [
   {
     accessorKey: "fullName",
     id: "fullName",
     header: "Name",
-    cell: ({ row }: { row: Row<any, Admin> }) => {
+    cell: ({ row }: { row: Row<Admin> }) => {
       const a = row.original
       return (
         <div className="flex items-center gap-3">
@@ -41,7 +41,7 @@ const adminColumns: ColumnDef<any, Admin>[] = [
     accessorKey: "email",
     id: "email",
     header: "Email",
-    cell: ({ row }: { row: Row<any, Admin> }) => (
+    cell: ({ row }: { row: Row<Admin> }) => (
       <span className="text-muted text-xs">{row.original.email}</span>
     ),
     size: 180,
@@ -52,7 +52,7 @@ const adminColumns: ColumnDef<any, Admin>[] = [
     accessorKey: "role",
     id: "role",
     header: "Role",
-    cell: ({ row }: { row: Row<any, Admin> }) => (
+    cell: ({ row }: { row: Row<Admin> }) => (
       <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium",
         row.original.role === "SUPER_ADMIN" ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"
       )}>
@@ -67,7 +67,7 @@ const adminColumns: ColumnDef<any, Admin>[] = [
     accessorKey: "permissions",
     id: "permissions",
     header: "Permissions",
-    cell: ({ row }: { row: Row<any, Admin> }) => {
+    cell: ({ row }: { row: Row<Admin> }) => {
       const a = row.original
       const count = a.permissions ? Object.keys(a.permissions).length : 0
       return (
@@ -84,7 +84,7 @@ const adminColumns: ColumnDef<any, Admin>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Created",
-    cell: ({ row }: { row: Row<any, Admin> }) => (
+    cell: ({ row }: { row: Row<Admin> }) => (
       <span className="whitespace-nowrap text-xs text-muted tabular-nums">
         {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
       </span>

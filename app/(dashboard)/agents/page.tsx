@@ -32,12 +32,12 @@ const statusBadge = (status: string) => {
   )
 }
 
-const agentColumns: ColumnDef<any, Agent>[] = [
+const agentColumns: ColumnDef<Agent, any>[] = [
   {
     accessorKey: "agentCode",
     id: "agentCode",
     header: "APL Rep Code",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/10 text-primary font-mono gap-1">
         <Hash size={12} /> {row.original.agentCode}
       </span>
@@ -51,7 +51,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "fullName",
     id: "fullName",
     header: "Full Name",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="font-medium">{row.original.fullName}</span>
     ),
     size: 140,
@@ -63,7 +63,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "email",
     id: "email",
     header: "Email",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="text-muted">{row.original.email}</span>
     ),
     size: 140,
@@ -74,7 +74,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "phone",
     id: "phone",
     header: "Phone",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="text-muted">{row.original.phone}</span>
     ),
     size: 120,
@@ -85,7 +85,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className={statusBadge(row.original.status)}>{row.original.status}</span>
     ),
     size: 100,
@@ -97,7 +97,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "referrals",
     id: "referrals",
     header: "Referrals",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="text-center font-medium">{row.original._count?.users ?? 0}</span>
     ),
     size: 80,
@@ -109,7 +109,7 @@ const agentColumns: ColumnDef<any, Agent>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Created",
-    cell: ({ row }: { row: Row<any, Agent> }) => (
+    cell: ({ row }: { row: Row<Agent> }) => (
       <span className="text-muted text-xs">{new Date(row.original.createdAt).toLocaleDateString()}</span>
     ),
     size: 120,

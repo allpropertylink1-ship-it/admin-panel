@@ -149,7 +149,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "configuration",
                       id: "configuration",
                       header: "Configuration",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                      cell: ({ row }: { row: Row<ModalUnit> }) => {
                         const u = row.original
                         return (
                           <div>
@@ -172,7 +172,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "bedrooms",
                       id: "bedrooms",
                       header: "Beds",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                      cell: ({ row }: { row: Row<ModalUnit> }) => (
                         <span className="tabular-nums text-muted">
                           {row.original.bedrooms ?? "—"}
                         </span>
@@ -186,7 +186,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "bathrooms",
                       id: "bathrooms",
                       header: "Baths",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                      cell: ({ row }: { row: Row<ModalUnit> }) => (
                         <span className="tabular-nums text-muted">
                           {row.original.bathrooms ?? "—"}
                         </span>
@@ -200,7 +200,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "area",
                       id: "area",
                       header: "Area",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => (
+                      cell: ({ row }: { row: Row<ModalUnit> }) => (
                         <span className="tabular-nums text-muted">
                           {row.original.area != null ? Number(row.original.area).toLocaleString() : "—"}
                         </span>
@@ -214,7 +214,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "price",
                       id: "price",
                       header: "Price",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                      cell: ({ row }: { row: Row<ModalUnit> }) => {
                         const u = row.original
                         return (
                           <span className="font-medium tabular-nums text-foreground">
@@ -231,7 +231,7 @@ export function PropertyModal({ property, open, onClose }: PropertyModalProps) {
                       accessorKey: "availability",
                       id: "availability",
                       header: "Avail.",
-                      cell: ({ row }: { row: Row<any, ModalUnit> }) => {
+                      cell: ({ row }: { row: Row<ModalUnit> }) => {
                         const u = row.original
                         return (
                           <span className="tabular-nums text-muted">

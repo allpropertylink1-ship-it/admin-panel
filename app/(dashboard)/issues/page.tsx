@@ -644,7 +644,7 @@ export default function IssuesPage() {
                     {
                       id: "keep",
                       header: "Keep?",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => {
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => {
                         const m = row.original;
                         return (
                           <label className="flex cursor-pointer items-center gap-2">
@@ -664,7 +664,7 @@ export default function IssuesPage() {
                       accessorKey: "email",
                       id: "email",
                       header: "Email",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => (
                         <span className="max-w-[220px] truncate text-muted">{row.original.email || "—"}</span>
                       ),
                       size: 160,
@@ -675,7 +675,7 @@ export default function IssuesPage() {
                       accessorKey: "phone",
                       id: "phone",
                       header: "Phone",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => (
                         <span className="whitespace-nowrap text-muted tabular-nums">{row.original.phone || "—"}</span>
                       ),
                       size: 120,
@@ -686,7 +686,7 @@ export default function IssuesPage() {
                       accessorKey: "createdAt",
                       id: "createdAt",
                       header: "Joined",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => (
                         <span className="whitespace-nowrap text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
                       ),
                       size: 120,
@@ -697,7 +697,7 @@ export default function IssuesPage() {
                       accessorKey: "listings",
                       id: "listings",
                       header: "Listings",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => (
                         <span className="text-muted tabular-nums">{row.original.listings}</span>
                       ),
                       size: 80,
@@ -708,7 +708,7 @@ export default function IssuesPage() {
                     {
                       id: "open",
                       header: "Open",
-                      cell: ({ row }: { row: Row<any, DuplicateMember> }) => (
+                      cell: ({ row }: { row: Row<DuplicateMember> }) => (
                         <Link
                           href={`/users/${row.original.id}`}
                           className="font-semibold text-primary hover:underline"

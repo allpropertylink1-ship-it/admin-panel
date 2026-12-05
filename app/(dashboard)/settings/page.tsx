@@ -554,7 +554,7 @@ export default function SettingsPage() {
                   accessorKey: "category",
                   id: "category",
                   header: "Account type",
-                  cell: ({ row }: { row: Row<any, any> }) => (
+                  cell: ({ row }: { row: Row<any> }) => (
                     <span className="font-medium text-foreground">
                       {CATEGORY_LABELS[row.original]}
                     </span>
@@ -569,7 +569,7 @@ export default function SettingsPage() {
                   accessorKey: channel,
                   id: channel,
                   header: CHANNEL_LABELS[channel],
-                  cell: ({ row }: { row: Row<any, any> }) => {
+                  cell: ({ row }: { row: Row<any> }) => {
                     const cat = row.original;
                     const on =
                       form.notificationPolicy?.[cat]?.[channel] !== false;

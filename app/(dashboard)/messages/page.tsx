@@ -28,12 +28,12 @@ interface MessagesResponse {
   unreadCount: number
 }
 
-const messageColumns: ColumnDef<any, ContactMessage>[] = [
+const messageColumns: ColumnDef<ContactMessage, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "From",
-    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+    cell: ({ row }: { row: Row<ContactMessage> }) => {
       const m = row.original
       return (
         <div>
@@ -52,7 +52,7 @@ const messageColumns: ColumnDef<any, ContactMessage>[] = [
     accessorKey: "subject",
     id: "subject",
     header: "Subject",
-    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+    cell: ({ row }: { row: Row<ContactMessage> }) => {
       const m = row.original
       return (
         <div>
@@ -71,7 +71,7 @@ const messageColumns: ColumnDef<any, ContactMessage>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Received",
-    cell: ({ row }: { row: Row<any, ContactMessage> }) => (
+    cell: ({ row }: { row: Row<ContactMessage> }) => (
       <span className="text-xs text-muted tabular-nums whitespace-nowrap">
         {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
       </span>
@@ -84,7 +84,7 @@ const messageColumns: ColumnDef<any, ContactMessage>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, ContactMessage> }) => {
+    cell: ({ row }: { row: Row<ContactMessage> }) => {
       const m = row.original
       return (
         <div className="flex flex-wrap gap-1">

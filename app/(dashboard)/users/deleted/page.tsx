@@ -28,12 +28,12 @@ interface UsersResponse {
 
 const PURGE_WINDOW_DAYS = 30
 
-const deletedUserColumns: ColumnDef<any, DeletedUser>[] = [
+const deletedUserColumns: ColumnDef<DeletedUser, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Name",
-    cell: ({ row }: { row: Row<any, DeletedUser> }) => {
+    cell: ({ row }: { row: Row<DeletedUser> }) => {
       const u = row.original
       return (
         <div className="flex items-center gap-3">
@@ -52,7 +52,7 @@ const deletedUserColumns: ColumnDef<any, DeletedUser>[] = [
     accessorKey: "email",
     id: "email",
     header: "Email",
-    cell: ({ row }: { row: Row<any, DeletedUser> }) => (
+    cell: ({ row }: { row: Row<DeletedUser> }) => (
       <span className="text-muted text-xs">{row.original.email || "—"}</span>
     ),
     size: 180,
@@ -63,7 +63,7 @@ const deletedUserColumns: ColumnDef<any, DeletedUser>[] = [
     accessorKey: "deletedAt",
     id: "deletedAt",
     header: "Deleted At",
-    cell: ({ row }: { row: Row<any, DeletedUser> }) => (
+    cell: ({ row }: { row: Row<DeletedUser> }) => (
       <span className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
         {row.original.deletedAt ? new Date(row.original.deletedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
       </span>
@@ -76,7 +76,7 @@ const deletedUserColumns: ColumnDef<any, DeletedUser>[] = [
     accessorKey: "daysUntilPurge",
     id: "daysUntilPurge",
     header: "Days Until Purge",
-    cell: ({ row }: { row: Row<any, DeletedUser> }) => {
+    cell: ({ row }: { row: Row<DeletedUser> }) => {
       const u = row.original
       const days = daysUntilPurge(u.deletedAt)
       const overdue = days === 0

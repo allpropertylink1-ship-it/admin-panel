@@ -30,12 +30,12 @@ interface PostOption {
   title: string
 }
 
-const commentColumns: ColumnDef<any, BlogComment>[] = [
+const commentColumns: ColumnDef<BlogComment, any>[] = [
   {
     accessorKey: "content",
     id: "content",
     header: "Comment",
-    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+    cell: ({ row }: { row: Row<BlogComment> }) => (
       <p className="text-sm text-muted whitespace-pre-wrap line-clamp-2">{row.original.content}</p>
     ),
     size: 200,
@@ -46,7 +46,7 @@ const commentColumns: ColumnDef<any, BlogComment>[] = [
     accessorKey: "author",
     id: "author",
     header: "Author",
-    cell: ({ row }: { row: Row<any, BlogComment> }) => {
+    cell: ({ row }: { row: Row<BlogComment> }) => {
       const c = row.original
       return (
         <div>
@@ -63,7 +63,7 @@ const commentColumns: ColumnDef<any, BlogComment>[] = [
     accessorKey: "post",
     id: "post",
     header: "Post",
-    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+    cell: ({ row }: { row: Row<BlogComment> }) => (
       <span className="text-sm text-muted">{row.original.post?.title || "—"}</span>
     ),
     size: 120,
@@ -74,7 +74,7 @@ const commentColumns: ColumnDef<any, BlogComment>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, BlogComment> }) => {
+    cell: ({ row }: { row: Row<BlogComment> }) => {
       const c = row.original
       const statusVariant = c.status === "APPROVED"
         ? "border-emerald/30 bg-emerald/10 text-emerald-700"
@@ -99,7 +99,7 @@ const commentColumns: ColumnDef<any, BlogComment>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Date",
-    cell: ({ row }: { row: Row<any, BlogComment> }) => (
+    cell: ({ row }: { row: Row<BlogComment> }) => (
       <span className="text-sm text-muted tabular-nums whitespace-nowrap">
         {new Date(row.original.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" })}
       </span>

@@ -101,27 +101,27 @@ function EmptyState({ text }: { text: string }) {
   return <p className="px-5 py-8 text-center text-sm text-muted">{text}</p>;
 }
 
-const expiringColumns: ColumnDef<any, ExpiringRow>[] = [
-  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<any, ExpiringRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
-  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<any, ExpiringRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
-  { accessorKey: "expiresAt", id: "expiresAt", header: "Expires", cell: ({ row }: { row: Row<any, ExpiringRow> }) => <span className="text-muted">{formatDate(row.original.expiresAt)}</span>, size: 120, enableSorting: false, enableHiding: true },
+const expiringColumns: ColumnDef<ExpiringRow, any>[] = [
+  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<ExpiringRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
+  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<ExpiringRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
+  { accessorKey: "expiresAt", id: "expiresAt", header: "Expires", cell: ({ row }: { row: Row<ExpiringRow> }) => <span className="text-muted">{formatDate(row.original.expiresAt)}</span>, size: 120, enableSorting: false, enableHiding: true },
 ];
 
-const featuredColumns: ColumnDef<any, FeaturedRow>[] = [
-  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<any, FeaturedRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
-  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<any, FeaturedRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
-  { accessorKey: "featuredUntil", id: "featuredUntil", header: "Featured until", cell: ({ row }: { row: Row<any, FeaturedRow> }) => <span className="text-muted">{formatDate(row.original.featuredUntil)}</span>, size: 120, enableSorting: false, enableHiding: true },
+const featuredColumns: ColumnDef<FeaturedRow, any>[] = [
+  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<FeaturedRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
+  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<FeaturedRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
+  { accessorKey: "featuredUntil", id: "featuredUntil", header: "Featured until", cell: ({ row }: { row: Row<FeaturedRow> }) => <span className="text-muted">{formatDate(row.original.featuredUntil)}</span>, size: 120, enableSorting: false, enableHiding: true },
 ];
 
-const seoColumns: ColumnDef<any, SeoRow>[] = [
-  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<any, SeoRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
-  { accessorKey: "seoTitle", id: "seoTitle", header: "Suggested SEO title", cell: ({ row }: { row: Row<any, SeoRow> }) => <span className="max-w-55 truncate text-muted">{row.original.seoTitle ?? "—"}</span>, size: 200, enableSorting: false, enableHiding: true },
+const seoColumns: ColumnDef<SeoRow, any>[] = [
+  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<SeoRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
+  { accessorKey: "seoTitle", id: "seoTitle", header: "Suggested SEO title", cell: ({ row }: { row: Row<SeoRow> }) => <span className="max-w-55 truncate text-muted">{row.original.seoTitle ?? "—"}</span>, size: 200, enableSorting: false, enableHiding: true },
 ];
 
-const claimedColumns: ColumnDef<any, ClaimedRow>[] = [
-  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<any, ClaimedRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
-  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<any, ClaimedRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
-  { accessorKey: "claimedAt", id: "claimedAt", header: "Claimed", cell: ({ row }: { row: Row<any, ClaimedRow> }) => <span className="text-muted">{formatDate(row.original.claimedAt)}</span>, size: 120, enableSorting: false, enableHiding: true },
+const claimedColumns: ColumnDef<ClaimedRow, any>[] = [
+  { accessorKey: "title", id: "title", header: "Title", cell: ({ row }: { row: Row<ClaimedRow> }) => <span className="max-w-55 truncate font-medium text-foreground">{row.original.title}</span>, size: 200, enableSorting: false, enableHiding: false },
+  { accessorKey: "city", id: "city", header: "City", cell: ({ row }: { row: Row<ClaimedRow> }) => <span className="text-muted">{row.original.city}</span>, size: 120, enableSorting: false, enableHiding: true },
+  { accessorKey: "claimedAt", id: "claimedAt", header: "Claimed", cell: ({ row }: { row: Row<ClaimedRow> }) => <span className="text-muted">{formatDate(row.original.claimedAt)}</span>, size: 120, enableSorting: false, enableHiding: true },
 ];
 
 export default function LifecyclePage() {

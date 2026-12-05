@@ -24,12 +24,12 @@ interface BlogPost {
   category: { id: string; name: string; slug: string } | null
 }
 
-const blogColumns: ColumnDef<any, BlogPost>[] = [
+const blogColumns: ColumnDef<BlogPost, any>[] = [
   {
     accessorKey: "title",
     id: "title",
     header: "Title",
-    cell: ({ row }: { row: Row<any, BlogPost> }) => {
+    cell: ({ row }: { row: Row<BlogPost> }) => {
       const p = row.original
       return (
         <div>
@@ -46,7 +46,7 @@ const blogColumns: ColumnDef<any, BlogPost>[] = [
     accessorKey: "authorName",
     id: "authorName",
     header: "Author",
-    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+    cell: ({ row }: { row: Row<BlogPost> }) => (
       <span className="text-sm text-muted">{row.original.authorName}</span>
     ),
     size: 120,
@@ -57,7 +57,7 @@ const blogColumns: ColumnDef<any, BlogPost>[] = [
     accessorKey: "category",
     id: "category",
     header: "Category",
-    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+    cell: ({ row }: { row: Row<BlogPost> }) => (
       <span className="text-sm text-muted">{row.original.category?.name || "—"}</span>
     ),
     size: 100,
@@ -68,7 +68,7 @@ const blogColumns: ColumnDef<any, BlogPost>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, BlogPost> }) => {
+    cell: ({ row }: { row: Row<BlogPost> }) => {
       const p = row.original
       const statusVariant = p.status === "PUBLISHED"
         ? "border-emerald/30 bg-emerald/10 text-emerald-700"
@@ -91,7 +91,7 @@ const blogColumns: ColumnDef<any, BlogPost>[] = [
     accessorKey: "publishedAt",
     id: "publishedAt",
     header: "Published",
-    cell: ({ row }: { row: Row<any, BlogPost> }) => (
+    cell: ({ row }: { row: Row<BlogPost> }) => (
       <span className="text-sm text-muted tabular-nums whitespace-nowrap">
         {row.original.publishedAt ? new Date(row.original.publishedAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" }) : "—"}
       </span>

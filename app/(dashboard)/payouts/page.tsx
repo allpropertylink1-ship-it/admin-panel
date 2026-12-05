@@ -21,12 +21,12 @@ interface PayoutClaim {
 
 const fmt = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0 }).format(n)
 
-const payoutColumns: ColumnDef<any, PayoutClaim>[] = [
+const payoutColumns: ColumnDef<PayoutClaim, any>[] = [
   {
     accessorKey: "aplAgent",
     id: "aplAgent",
     header: "APL Rep",
-    cell: ({ row }: { row: Row<any, PayoutClaim> }) => {
+    cell: ({ row }: { row: Row<PayoutClaim> }) => {
       const c = row.original
       return (
         <div>
@@ -43,7 +43,7 @@ const payoutColumns: ColumnDef<any, PayoutClaim>[] = [
     accessorKey: "referredUser",
     id: "referredUser",
     header: "Property",
-    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+    cell: ({ row }: { row: Row<PayoutClaim> }) => (
       <span className="text-text-primary">{row.original.referredUser ? `${row.original.referredUser.firstName} ${row.original.referredUser.lastName}` : "-"}</span>
     ),
     size: 140,
@@ -54,7 +54,7 @@ const payoutColumns: ColumnDef<any, PayoutClaim>[] = [
     accessorKey: "amount",
     id: "amount",
     header: "Amount",
-    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+    cell: ({ row }: { row: Row<PayoutClaim> }) => (
       <span className="font-medium text-text-primary">{fmt(Number(row.original.amount))}</span>
     ),
     size: 100,
@@ -66,7 +66,7 @@ const payoutColumns: ColumnDef<any, PayoutClaim>[] = [
     accessorKey: "paidAt",
     id: "paidAt",
     header: "Paid On",
-    cell: ({ row }: { row: Row<any, PayoutClaim> }) => (
+    cell: ({ row }: { row: Row<PayoutClaim> }) => (
       <span className="text-text-secondary">{row.original.paidAt ? new Date(row.original.paidAt).toLocaleDateString() : "-"}</span>
     ),
     size: 120,

@@ -426,7 +426,7 @@ async function handleResetPassword() {
                   accessorKey: "referredUser",
                   id: "referredUser",
                   header: "Property",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => (
                     <span className="text-muted max-w-[200px] truncate">
                       {row.original.referredUser ? `${row.original.referredUser.firstName} ${row.original.referredUser.lastName}` : "—"}
                     </span>
@@ -439,7 +439,7 @@ async function handleResetPassword() {
                   accessorKey: "amount",
                   id: "amount",
                   header: "Amount",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => (
                     <span className="font-medium text-foreground tabular-nums text-right">
                       {fmtCurr(Number(row.original.amount))}
                     </span>
@@ -453,7 +453,7 @@ async function handleResetPassword() {
                   accessorKey: "adminModifiedAmount",
                   id: "adminModifiedAmount",
                   header: "Modified",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => (
                     <span className="text-muted text-xs tabular-nums text-right">
                       {row.original.adminModifiedAmount ? fmtCurr(Number(row.original.adminModifiedAmount)) : "—"}
                     </span>
@@ -467,7 +467,7 @@ async function handleResetPassword() {
                   accessorKey: "status",
                   id: "status",
                   header: "Status",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => {
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => {
                     const c = row.original
                     const statusVariant = c.status === "PAID" ? "bg-success/10 text-success" :
                       c.status === "PENDING" ? "bg-warning/10 text-warning" :
@@ -493,7 +493,7 @@ async function handleResetPassword() {
                   accessorKey: "date",
                   id: "date",
                   header: "Date",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => (
                     <span className="text-muted text-xs tabular-nums">
                       {row.original.paidAt ? new Date(row.original.paidAt).toLocaleDateString() : new Date(row.original.createdAt).toLocaleDateString()}
                     </span>
@@ -506,7 +506,7 @@ async function handleResetPassword() {
                   accessorKey: "notes",
                   id: "notes",
                   header: "Notes",
-                  cell: ({ row }: { row: Row<any, ClaimRecord> }) => (
+                  cell: ({ row }: { row: Row<ClaimRecord> }) => (
                     <span className="text-muted text-xs max-w-[150px] truncate">
                       {row.original.adminNotes || row.original.agentNotes || "—"}
                     </span>

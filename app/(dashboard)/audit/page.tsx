@@ -62,12 +62,12 @@ const actionColor: Record<string, string> = {
   SERVICE_CONTACT_REVEAL: "bg-violet-50 text-violet-700",
 }
 
-const auditColumns: ColumnDef<any, AuditEntry>[] = [
+const auditColumns: ColumnDef<AuditEntry, any>[] = [
   {
     accessorKey: "action",
     id: "action",
     header: "Action",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+    cell: ({ row }: { row: Row<AuditEntry> }) => (
       <span className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
         actionColor[row.original.action] || "bg-gray-100 text-gray-600"
@@ -84,7 +84,7 @@ const auditColumns: ColumnDef<any, AuditEntry>[] = [
     accessorKey: "entityType",
     id: "entityType",
     header: "Entity Type",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+    cell: ({ row }: { row: Row<AuditEntry> }) => (
       <span className="whitespace-nowrap font-medium text-foreground">
         {row.original.entityType}
       </span>
@@ -98,7 +98,7 @@ const auditColumns: ColumnDef<any, AuditEntry>[] = [
     accessorKey: "entityId",
     id: "entityId",
     header: "Entity ID",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+    cell: ({ row }: { row: Row<AuditEntry> }) => (
       <span className="max-w-[160px] truncate font-mono text-xs text-muted" title={row.original.entityId ?? ""}>
         {row.original.entityId ?? "\u2014"}
       </span>
@@ -111,7 +111,7 @@ const auditColumns: ColumnDef<any, AuditEntry>[] = [
     accessorKey: "user",
     id: "user",
     header: "User",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => {
+    cell: ({ row }: { row: Row<AuditEntry> }) => {
       const e = row.original
       return (
         <span className="whitespace-nowrap text-foreground">
@@ -133,7 +133,7 @@ const auditColumns: ColumnDef<any, AuditEntry>[] = [
     accessorKey: "ipAddress",
     id: "ipAddress",
     header: "IP Address",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+    cell: ({ row }: { row: Row<AuditEntry> }) => (
       <span className="whitespace-nowrap text-muted text-xs">{row.original.ipAddress ?? "—"}</span>
     ),
     size: 100,
@@ -145,7 +145,7 @@ const auditColumns: ColumnDef<any, AuditEntry>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Date",
-    cell: ({ row }: { row: Row<any, AuditEntry> }) => (
+    cell: ({ row }: { row: Row<AuditEntry> }) => (
       <span className="whitespace-nowrap text-muted text-xs">
         {new Date(row.original.createdAt).toLocaleDateString()}
       </span>

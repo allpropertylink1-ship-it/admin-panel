@@ -29,12 +29,12 @@ interface ReviewsResponse {
 
 const TARGET_TYPES = ["", "PROPERTY", "SERVICE_LISTING", "USER"]
 
-const reviewColumns: ColumnDef<any, Review>[] = [
+const reviewColumns: ColumnDef<Review, any>[] = [
   {
     accessorKey: "reviewer",
     id: "reviewer",
     header: "Reviewer",
-    cell: ({ row }: { row: Row<any, Review> }) => {
+    cell: ({ row }: { row: Row<Review> }) => {
       const r = row.original
       return (
         <div>
@@ -51,7 +51,7 @@ const reviewColumns: ColumnDef<any, Review>[] = [
     accessorKey: "target",
     id: "target",
     header: "Target",
-    cell: ({ row }: { row: Row<any, Review> }) => {
+    cell: ({ row }: { row: Row<Review> }) => {
       const r = row.original
       return (
         <div>
@@ -70,7 +70,7 @@ const reviewColumns: ColumnDef<any, Review>[] = [
     accessorKey: "rating",
     id: "rating",
     header: "Rating",
-    cell: ({ row }: { row: Row<any, Review> }) => (
+    cell: ({ row }: { row: Row<Review> }) => (
       <span className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
         <Star size={14} className="text-amber-500" />
         {row.original.rating}/5
@@ -85,7 +85,7 @@ const reviewColumns: ColumnDef<any, Review>[] = [
     accessorKey: "comment",
     id: "comment",
     header: "Comment",
-    cell: ({ row }: { row: Row<any, Review> }) => (
+    cell: ({ row }: { row: Row<Review> }) => (
       <span className="text-sm text-foreground truncate max-w-xs" title={row.original.comment ?? ""}>
         {row.original.comment ?? "—"}
       </span>
@@ -98,7 +98,7 @@ const reviewColumns: ColumnDef<any, Review>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Date",
-    cell: ({ row }: { row: Row<any, Review> }) => (
+    cell: ({ row }: { row: Row<Review> }) => (
       <span className="text-xs text-muted whitespace-nowrap tabular-nums">
         {new Date(row.original.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
       </span>

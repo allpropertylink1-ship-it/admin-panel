@@ -44,12 +44,12 @@ const userTypeTabs = [
 
 const statusFilterMap: Record<string, string> = { "All": "", "Active": "ACTIVE", "Pending": "PENDING_APPROVAL", "Suspended": "SUSPENDED" }
 
-const userColumns: ColumnDef<any, User>[] = [
+const userColumns: ColumnDef<User, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Name",
-    cell: ({ row }: { row: Row<any, User> }) => {
+    cell: ({ row }: { row: Row<User> }) => {
       const u = row.original
       return (
         <div className="flex items-center gap-3">
@@ -77,7 +77,7 @@ const userColumns: ColumnDef<any, User>[] = [
     accessorKey: "email",
     id: "email",
     header: "Email",
-    cell: ({ row }: { row: Row<any, User> }) => (
+    cell: ({ row }: { row: Row<User> }) => (
       <span className="text-muted text-xs">{row.original.email}</span>
     ),
     size: 180,
@@ -88,7 +88,7 @@ const userColumns: ColumnDef<any, User>[] = [
     accessorKey: "userTypes",
     id: "userTypes",
     header: "Type",
-    cell: ({ row }: { row: Row<any, User> }) => {
+    cell: ({ row }: { row: Row<User> }) => {
       const u = row.original
       return (
         <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary/5 text-primary">
@@ -104,7 +104,7 @@ const userColumns: ColumnDef<any, User>[] = [
     accessorKey: "accountStatus",
     id: "accountStatus",
     header: "Status",
-    cell: ({ row }: { row: Row<any, User> }) => {
+    cell: ({ row }: { row: Row<User> }) => {
       const u = row.original
       const status = u.accountStatus === "PENDING_APPROVAL" ? "PENDING" : u.accountStatus
       const statusLabel = u.accountStatus === "PENDING_APPROVAL" ? "Pending" : u.accountStatus
@@ -122,7 +122,7 @@ const userColumns: ColumnDef<any, User>[] = [
     accessorKey: "kycStatus",
     id: "kycStatus",
     header: "KYC",
-    cell: ({ row }: { row: Row<any, User> }) => (
+    cell: ({ row }: { row: Row<User> }) => (
       <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", badge[row.original.kycStatus] || "")}>
         {row.original.kycStatus}
       </span>
@@ -135,7 +135,7 @@ const userColumns: ColumnDef<any, User>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Joined",
-    cell: ({ row }: { row: Row<any, User> }) => (
+    cell: ({ row }: { row: Row<User> }) => (
       <span className="whitespace-nowrap text-xs text-muted tabular-nums">
         {new Date(row.original.createdAt).toLocaleDateString("en-US", {
           month: "short",

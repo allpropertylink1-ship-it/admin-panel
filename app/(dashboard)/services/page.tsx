@@ -27,12 +27,12 @@ function formatPrice(price: number | null, currency: string) {
   return new Intl.NumberFormat("en-KE", { style: "currency", currency, minimumFractionDigits: 0 }).format(price)
 }
 
-const serviceColumns: ColumnDef<any, ServiceListing>[] = [
+const serviceColumns: ColumnDef<ServiceListing, any>[] = [
   {
     accessorKey: "title",
     id: "title",
     header: "Title",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+    cell: ({ row }: { row: Row<ServiceListing> }) => (
       <div className="max-w-xs">
         <p className="truncate text-sm font-medium text-foreground" title={row.original.title}>
           {row.original.title}
@@ -47,7 +47,7 @@ const serviceColumns: ColumnDef<any, ServiceListing>[] = [
     accessorKey: "category",
     id: "category",
     header: "Category",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+    cell: ({ row }: { row: Row<ServiceListing> }) => (
       <span className="text-sm text-muted">{row.original.category?.name ?? "—"}</span>
     ),
     size: 120,
@@ -58,7 +58,7 @@ const serviceColumns: ColumnDef<any, ServiceListing>[] = [
     accessorKey: "provider",
     id: "provider",
     header: "Provider",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => {
+    cell: ({ row }: { row: Row<ServiceListing> }) => {
       const u = row.original.user
       return (
         <span className="text-sm text-muted">
@@ -74,7 +74,7 @@ const serviceColumns: ColumnDef<any, ServiceListing>[] = [
     accessorKey: "price",
     id: "price",
     header: "Price",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+    cell: ({ row }: { row: Row<ServiceListing> }) => (
       <span className="text-sm font-medium text-foreground">{formatPrice(row.original.price, row.original.currency)}</span>
     ),
     size: 100,
@@ -86,7 +86,7 @@ const serviceColumns: ColumnDef<any, ServiceListing>[] = [
     accessorKey: "city",
     id: "city",
     header: "City",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+    cell: ({ row }: { row: Row<ServiceListing> }) => (
       <span className="text-sm text-muted">{row.original.city ?? "—"}</span>
     ),
     size: 100,
@@ -97,7 +97,7 @@ const serviceColumns: ColumnDef<any, ServiceListing>[] = [
     accessorKey: "moderationStatus",
     id: "moderationStatus",
     header: "Status",
-    cell: ({ row }: { row: Row<any, ServiceListing> }) => (
+    cell: ({ row }: { row: Row<ServiceListing> }) => (
       <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", MODERATION_BADGES[row.original.moderationStatus] || "")}>
         {row.original.moderationStatus}
       </span>

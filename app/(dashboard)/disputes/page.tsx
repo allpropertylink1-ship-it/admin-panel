@@ -22,12 +22,12 @@ const statusColors: Record<string, string> = {
   REJECTED: "bg-error/10 text-error-500 ring-error/20",
 }
 
-const disputeColumns: ColumnDef<any, Dispute>[] = [
+const disputeColumns: ColumnDef<Dispute, any>[] = [
   {
     accessorKey: "aplAgent",
     id: "aplAgent",
     header: "APL Representative",
-    cell: ({ row }: { row: Row<any, Dispute> }) => {
+    cell: ({ row }: { row: Row<Dispute> }) => {
       const d = row.original
       return (
         <div>
@@ -44,7 +44,7 @@ const disputeColumns: ColumnDef<any, Dispute>[] = [
     accessorKey: "title",
     id: "title",
     header: "Title",
-    cell: ({ row }: { row: Row<any, Dispute> }) => (
+    cell: ({ row }: { row: Row<Dispute> }) => (
       <span className="text-foreground">{row.original.title}</span>
     ),
     size: 160,
@@ -55,7 +55,7 @@ const disputeColumns: ColumnDef<any, Dispute>[] = [
     accessorKey: "amount",
     id: "amount",
     header: "Amount",
-    cell: ({ row }: { row: Row<any, Dispute> }) => (
+    cell: ({ row }: { row: Row<Dispute> }) => (
       <span className="font-medium text-foreground">{fmt(row.original.amount)}</span>
     ),
     size: 100,
@@ -67,7 +67,7 @@ const disputeColumns: ColumnDef<any, Dispute>[] = [
     accessorKey: "status",
     id: "status",
     header: "Status",
-    cell: ({ row }: { row: Row<any, Dispute> }) => (
+    cell: ({ row }: { row: Row<Dispute> }) => (
       <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", statusColors[row.original.status])}>
         {statusLabels[row.original.status]}
       </span>
@@ -81,7 +81,7 @@ const disputeColumns: ColumnDef<any, Dispute>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Date",
-    cell: ({ row }: { row: Row<any, Dispute> }) => (
+    cell: ({ row }: { row: Row<Dispute> }) => (
       <span className="text-muted">{new Date(row.original.createdAt).toLocaleDateString()}</span>
     ),
     size: 120,

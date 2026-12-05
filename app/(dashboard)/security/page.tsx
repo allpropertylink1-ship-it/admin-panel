@@ -99,12 +99,12 @@ function SectionCard({ title, subtitle, icon, children }: {
   )
 }
 
-const lockedColumns: ColumnDef<any, LockedAccount>[] = [
+const lockedColumns: ColumnDef<LockedAccount, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Account",
-    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+    cell: ({ row }: { row: Row<LockedAccount> }) => (
       <span className="whitespace-nowrap font-medium text-foreground">
         {row.original.firstName} {row.original.lastName}
       </span>
@@ -117,7 +117,7 @@ const lockedColumns: ColumnDef<any, LockedAccount>[] = [
     accessorKey: "email",
     id: "email",
     header: "Email",
-    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+    cell: ({ row }: { row: Row<LockedAccount> }) => (
       <span className="whitespace-nowrap text-muted">{row.original.email ?? "—"}</span>
     ),
     size: 140,
@@ -128,7 +128,7 @@ const lockedColumns: ColumnDef<any, LockedAccount>[] = [
     accessorKey: "attempts",
     id: "attempts",
     header: "Attempts",
-    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+    cell: ({ row }: { row: Row<LockedAccount> }) => (
       <span className="whitespace-nowrap tabular-nums text-foreground">{row.original.failedLoginAttempts}</span>
     ),
     size: 80,
@@ -140,7 +140,7 @@ const lockedColumns: ColumnDef<any, LockedAccount>[] = [
     accessorKey: "lockedUntil",
     id: "lockedUntil",
     header: "Locked Until",
-    cell: ({ row }: { row: Row<any, LockedAccount> }) => (
+    cell: ({ row }: { row: Row<LockedAccount> }) => (
       <span className="whitespace-nowrap text-xs text-muted tabular-nums">
         {formatDate(row.original.lockedUntil)}
       </span>

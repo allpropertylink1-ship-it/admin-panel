@@ -16,12 +16,12 @@ interface BlogCategory {
   _count: { posts: number }
 }
 
-const categoryColumns: ColumnDef<any, BlogCategory>[] = [
+const categoryColumns: ColumnDef<BlogCategory, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Name",
-    cell: ({ row }: { row: Row<any, BlogCategory> }) => {
+    cell: ({ row }: { row: Row<BlogCategory> }) => {
       const c = row.original
       return (
         <div>
@@ -38,7 +38,7 @@ const categoryColumns: ColumnDef<any, BlogCategory>[] = [
     accessorKey: "slug",
     id: "slug",
     header: "Slug",
-    cell: ({ row }: { row: Row<any, BlogCategory> }) => (
+    cell: ({ row }: { row: Row<BlogCategory> }) => (
       <span className="text-xs text-muted">{row.original.slug}</span>
     ),
     size: 120,
@@ -49,7 +49,7 @@ const categoryColumns: ColumnDef<any, BlogCategory>[] = [
     accessorKey: "color",
     id: "color",
     header: "Color",
-    cell: ({ row }: { row: Row<any, BlogCategory> }) => {
+    cell: ({ row }: { row: Row<BlogCategory> }) => {
       const c = row.original
       const colorVariant = c.color
         ? `border-${c.color}/30 bg-${c.color}/10 text-${c.color}`
@@ -69,7 +69,7 @@ const categoryColumns: ColumnDef<any, BlogCategory>[] = [
     accessorKey: "posts",
     id: "posts",
     header: "Posts",
-    cell: ({ row }: { row: Row<any, BlogCategory> }) => (
+    cell: ({ row }: { row: Row<BlogCategory> }) => (
       <span className="text-sm text-muted tabular-nums">{row.original._count.posts}</span>
     ),
     size: 80,

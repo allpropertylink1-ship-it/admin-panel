@@ -21,12 +21,12 @@ interface Category {
   _count: { serviceListings: number }
 }
 
-const categoryColumns: ColumnDef<any, Category>[] = [
+const categoryColumns: ColumnDef<Category, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Name",
-    cell: ({ row }: { row: Row<any, Category> }) => {
+    cell: ({ row }: { row: Row<Category> }) => {
       const c = row.original
       return (
         <div>
@@ -43,7 +43,7 @@ const categoryColumns: ColumnDef<any, Category>[] = [
     accessorKey: "slug",
     id: "slug",
     header: "Slug",
-    cell: ({ row }: { row: Row<any, Category> }) => (
+    cell: ({ row }: { row: Row<Category> }) => (
       <span className="text-xs text-muted">{row.original.slug}</span>
     ),
     size: 100,
@@ -54,7 +54,7 @@ const categoryColumns: ColumnDef<any, Category>[] = [
     accessorKey: "type",
     id: "type",
     header: "Type",
-    cell: ({ row }: { row: Row<any, Category> }) => (
+    cell: ({ row }: { row: Row<Category> }) => (
       <span className="text-xs text-muted">{row.original.type}</span>
     ),
     size: 80,
@@ -65,7 +65,7 @@ const categoryColumns: ColumnDef<any, Category>[] = [
     accessorKey: "icon",
     id: "icon",
     header: "Icon",
-    cell: ({ row }: { row: Row<any, Category> }) => (
+    cell: ({ row }: { row: Row<Category> }) => (
       <span className="text-xs text-muted">{row.original.icon || "—"}</span>
     ),
     size: 80,
@@ -76,7 +76,7 @@ const categoryColumns: ColumnDef<any, Category>[] = [
     accessorKey: "parentId",
     id: "parentId",
     header: "Parent",
-    cell: ({ row }: { row: Row<any, Category> }) => {
+    cell: ({ row }: { row: Row<Category> }) => {
       const c = row.original
       const parentName = c.parentId ? (row.original as any)._parentName ?? "—" : "—"
       return (
@@ -91,7 +91,7 @@ const categoryColumns: ColumnDef<any, Category>[] = [
     accessorKey: "listings",
     id: "listings",
     header: "Listings",
-    cell: ({ row }: { row: Row<any, Category> }) => (
+    cell: ({ row }: { row: Row<Category> }) => (
       <span className="text-sm text-foreground tabular-nums">{row.original._count.serviceListings}</span>
     ),
     size: 80,

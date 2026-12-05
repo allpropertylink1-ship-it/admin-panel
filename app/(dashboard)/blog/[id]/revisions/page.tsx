@@ -23,12 +23,12 @@ interface BlogPost {
   status: string
 }
 
-const revisionColumns: ColumnDef<any, BlogPostRevision>[] = [
+const revisionColumns: ColumnDef<BlogPostRevision, any>[] = [
   {
     accessorKey: "title",
     id: "title",
     header: "Title",
-    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+    cell: ({ row }: { row: Row<BlogPostRevision> }) => (
       <p className="text-sm font-medium text-foreground line-clamp-1">{row.original.title}</p>
     ),
     size: 160,
@@ -39,7 +39,7 @@ const revisionColumns: ColumnDef<any, BlogPostRevision>[] = [
     accessorKey: "excerpt",
     id: "excerpt",
     header: "Excerpt",
-    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+    cell: ({ row }: { row: Row<BlogPostRevision> }) => (
       <p className="text-xs text-muted whitespace-pre-wrap line-clamp-2">{row.original.excerpt || "—"}</p>
     ),
     size: 180,
@@ -50,7 +50,7 @@ const revisionColumns: ColumnDef<any, BlogPostRevision>[] = [
     accessorKey: "createdAt",
     id: "createdAt",
     header: "Saved at",
-    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+    cell: ({ row }: { row: Row<BlogPostRevision> }) => (
       <span className="text-sm text-muted tabular-nums whitespace-nowrap">
         {new Date(row.original.createdAt).toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
       </span>
@@ -63,7 +63,7 @@ const revisionColumns: ColumnDef<any, BlogPostRevision>[] = [
     accessorKey: "createdBy",
     id: "createdBy",
     header: "Saved by",
-    cell: ({ row }: { row: Row<any, BlogPostRevision> }) => (
+    cell: ({ row }: { row: Row<BlogPostRevision> }) => (
       <span className="text-sm text-muted">{row.original.createdBy || "—"}</span>
     ),
     size: 100,

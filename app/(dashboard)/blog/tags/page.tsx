@@ -16,12 +16,12 @@ interface BlogTag {
   updatedAt: string
 }
 
-const tagColumns: ColumnDef<any, BlogTag>[] = [
+const tagColumns: ColumnDef<BlogTag, any>[] = [
   {
     accessorKey: "name",
     id: "name",
     header: "Name",
-    cell: ({ row }: { row: Row<any, BlogTag> }) => (
+    cell: ({ row }: { row: Row<BlogTag> }) => (
       <span className="font-medium text-foreground">{row.original.name}</span>
     ),
     size: 160,
@@ -32,7 +32,7 @@ const tagColumns: ColumnDef<any, BlogTag>[] = [
     accessorKey: "slug",
     id: "slug",
     header: "Slug",
-    cell: ({ row }: { row: Row<any, BlogTag> }) => (
+    cell: ({ row }: { row: Row<BlogTag> }) => (
       <span className="text-xs text-muted">{row.original.slug}</span>
     ),
     size: 120,
@@ -43,7 +43,7 @@ const tagColumns: ColumnDef<any, BlogTag>[] = [
     accessorKey: "color",
     id: "color",
     header: "Color",
-    cell: ({ row }: { row: Row<any, BlogTag> }) => {
+    cell: ({ row }: { row: Row<BlogTag> }) => {
       const c = row.original
       const colorVariant = c.color
         ? `border-${c.color}/30 bg-${c.color}/10 text-${c.color}`
