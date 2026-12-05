@@ -109,8 +109,8 @@ export function AdminDataGrid<T>({
             header: ({ table }: any) => (
               <Checkbox
                 checked={
-                  table.getIsAllPageRowsSelected() &&
-                  table.getPage().length > 0
+                  table?.getIsAllPageRowsSelected() &&
+                  table?.getPage()?.length > 0
                 }
                 onCheckedChange={(checked: boolean) =>
                   table.toggleAllPageRowsSelected(checked)
