@@ -30,5 +30,10 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "admin-panel",
+    "All-Property-Link-01",
+    "backend-api"
+  ]
 }

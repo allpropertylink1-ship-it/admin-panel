@@ -11,8 +11,7 @@ import { ServiceFilters } from "./ServiceFilters"
 import { ServiceModal } from "./ServiceModal"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 import type { ServiceListing, ServicesResponse } from "./types"
 
 const MODERATION_BADGES: Record<string, string> = {

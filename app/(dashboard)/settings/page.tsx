@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid";
-import type { Row } from "@tanstack/react-table";
+import type { LegacyRow as Row } from "@tanstack/react-table/legacy";
 import {
   Save,
   Globe,
@@ -547,7 +547,7 @@ export default function SettingsPage() {
           </div>
 
           <AdminDataGrid
-            data={CATEGORY_ORDER}
+            data={CATEGORY_ORDER as any}
             columns={(function () {
               const cols: any[] = [
                 {

@@ -5,8 +5,7 @@ import { useState, useEffect } from "react"
 import { api } from "@/lib/api-client"
 import { X, Loader2, Building2, DollarSign, Home, MapPin, Bed, Bath, Expand, Globe, Calendar } from "@/components/ui/icons"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface ModalUnit {
   id: string
   configuration: string

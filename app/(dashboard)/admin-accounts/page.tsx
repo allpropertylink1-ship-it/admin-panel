@@ -10,8 +10,7 @@ import {
 import { BulkActionsBar } from "@/components/BulkActionsBar"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface Admin {
   id: string; email: string; fullName: string; role: string; createdAt: string; hasActivated: boolean
   permissions?: Record<string, { read: boolean; write: boolean }>

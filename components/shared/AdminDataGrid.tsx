@@ -2,17 +2,20 @@
 
 import { useMemo, useState, useCallback } from "react"
 import {
-  useReactTable,
-  ColumnDef,
-  PaginationState,
-  SortingState,
+  flexRender,
+  type PaginationState,
+  type SortingState,
+  type RowData,
+} from "@tanstack/react-table"
+import {
+  useLegacyTable,
   getCoreRowModel,
   getSortedRowModel,
   getPaginationRowModel,
-  flexRender,
-  type Table,
-  type Row,
-} from "@tanstack/react-table"
+  type LegacyColumnDef as ColumnDef,
+  type LegacyTable as Table,
+  type LegacyRow as Row,
+} from "@tanstack/react-table/legacy"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -47,7 +50,7 @@ import {
 } from "@/components/ui/icons"
 import { toast } from "sonner"
 
-export interface AdminDataGridProps<T> {
+export interface AdminDataGridProps<T extends RowData> {
   data: T[]
   columns: ColumnDef<T, any>[]
   totalCount: number
@@ -70,7 +73,7 @@ export interface AdminDataGridProps<T> {
   onFilterChange?: (value: string) => void
 }
 
-export function AdminDataGrid<T>({
+export function AdminDataGrid<T extends RowData>({
   data,
   columns,
   totalCount,
@@ -150,19 +153,21 @@ export function AdminDataGrid<T>({
       : []),
   ], [columns, enableSelection, actions])
 
-  const table = useReactTable({
+  const table = useLegacyTable({
     columns: allColumns,
     data,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    state: {
+      sorting,
+      columnVisibility,
+    } as any,
     initialState: {
       pagination: {
         pageIndex,
         pageSize,
       },
-      sorting,
-      columnVisibility,
     } as any,
     onPaginationChange: (updater: any) => {
       const next =
@@ -555,7 +560,7 @@ export function AdminDataGrid<T>({
   )
 }
 
-function ActionsMenu<T>({
+function ActionsMenu<T extends RowData>({
   row,
   renderActions,
 }: {

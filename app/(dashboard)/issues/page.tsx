@@ -12,8 +12,7 @@ import {
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface QueueIssue {
   code: string
   label: string

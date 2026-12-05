@@ -7,8 +7,7 @@ import { cn } from "@/lib/utils"
 import { AlertCircle, Check, Loader2, Plus, Pencil, Trash2, Wrench } from "@/components/ui/icons"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface Category {
   id: string
   name: string

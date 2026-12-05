@@ -7,8 +7,7 @@ import { PermissionGuard } from "@/components/PermissionGuard"
 import { cn } from "@/lib/utils"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface DeletedUser {
   id: string
   firstName: string

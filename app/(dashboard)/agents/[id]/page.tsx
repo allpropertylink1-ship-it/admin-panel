@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/icons"
 import { absUpload } from "@/lib/img";
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface ReferredUser {
   id: string; firstName: string; lastName: string; email: string | null
   phone: string | null; category: string | null; accountStatus: string

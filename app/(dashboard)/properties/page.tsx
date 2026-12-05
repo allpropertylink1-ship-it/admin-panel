@@ -15,8 +15,7 @@ import { PropertyFilters } from "./PropertyFilters"
 import { PropertyModal } from "./PropertyModal"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 import type { Property, PropertiesResponse } from "./types"
 
 const statusConfig: Record<string, { bg: string; text: string; label: string }> = {

@@ -7,8 +7,7 @@ import {
   RefreshCw, AlertCircle, Shield, ShieldAlert, Lock, Users, Activity, Clock,
 } from "@/components/ui/icons"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface LockedAccount {
   id: string
   firstName: string

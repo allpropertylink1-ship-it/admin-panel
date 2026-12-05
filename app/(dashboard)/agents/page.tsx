@@ -16,8 +16,7 @@ import AgentModal from "./AgentModal"
 import AgentActions from "./AgentActions"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 import type { Agent } from "./types"
 
 const statusBadge = (status: string) => {

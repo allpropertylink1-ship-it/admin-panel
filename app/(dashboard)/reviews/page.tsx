@@ -7,8 +7,7 @@ import { BulkActionsBar } from "@/components/BulkActionsBar"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface Review {
   id: string
   targetType: string

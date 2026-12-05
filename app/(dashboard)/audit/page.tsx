@@ -9,8 +9,7 @@ import {
 } from "@/components/ui/icons"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface AuditEntry {
   id: string
   action: string

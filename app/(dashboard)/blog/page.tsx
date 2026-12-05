@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation"
 import { AlertCircle, Loader2, Plus, Pencil, Eye, Archive, Download, Clock } from "@/components/ui/icons"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 interface BlogPost {
   id: string
   slug: string

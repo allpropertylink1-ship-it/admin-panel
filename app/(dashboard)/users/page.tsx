@@ -15,8 +15,7 @@ import { UserFilters } from "./UserFilters"
 import { UserModal } from "./UserModal"
 import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
-import type { ColumnDef, Row } from "@tanstack/react-table"
-
+import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 import type { User, UsersResponse } from "./types"
 
 const badge: Record<string, string> = {
