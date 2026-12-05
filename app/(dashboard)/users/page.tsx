@@ -13,7 +13,7 @@ import { ListFreshness } from "@/components/shared/ListFreshness"
 import { PermissionGuard } from "@/components/PermissionGuard"
 import { UserFilters } from "./UserFilters"
 import { UserModal } from "./UserModal"
-import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
+import { ReUIDataGrid } from "@/components/shared/ReUIDataGrid"
 import { Separator } from "@/components/ui/separator"
 import type { LegacyColumnDef as ColumnDef, LegacyRow as Row } from "@tanstack/react-table/legacy";
 import type { User, UsersResponse } from "./types"
@@ -322,7 +322,7 @@ export default function UsersPage() {
         </div>
       )}
 
-      <AdminDataGrid
+      <ReUIDataGrid
         data={data?.users || []}
         columns={userColumns as any}
         totalCount={data?.total || 0}

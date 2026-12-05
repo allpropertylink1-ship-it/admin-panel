@@ -26,14 +26,17 @@ const checkboxVariants = cva(
 
 export interface CheckboxProps
   extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive>,
-    VariantProps<typeof checkboxVariants> {}
+    VariantProps<typeof checkboxVariants> {
+  indeterminate?: boolean
+}
 
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive>,
   CheckboxProps
->(({ className, variant, size, ...props }, ref) => (
+>(({ className, variant, size, indeterminate, checked, ...props }, ref) => (
   <CheckboxPrimitive
     ref={ref}
+    checked={indeterminate ? "indeterminate" : checked}
     className={cn(checkboxVariants({ variant, size, className }))}
     {...props}
   />
