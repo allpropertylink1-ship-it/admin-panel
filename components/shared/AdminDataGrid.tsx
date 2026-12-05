@@ -409,11 +409,10 @@ export function AdminDataGrid<T>({
                           )}
                         </div>
                       ) : (
-                        flexRender(
-                          Header,
-                          table.getColumn(col.id as string)?.getContext?.() ??
-                            {}
-                        )
+                        flexRender(Header, {
+                          table,
+                          column: table.getColumn(col.id as string),
+                        } as any)
                       )}
                     </th>
                   )
@@ -505,7 +504,7 @@ export function AdminDataGrid<T>({
                             onClick={(ev) => ev.stopPropagation()}
                           >
                             {Cell
-                              ? flexRender(Cell, row.getContext?.() ?? {})
+                              ? flexRender(Cell, { row, table } as any)
                               : col.accessorKey
                               ? String(
                                   rowAny[
