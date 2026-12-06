@@ -1,0 +1,82 @@
+
+> admin-panel@0.1.0 build
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 128ms
+- Experiments (use with caution):
+  · optimizePackageImports
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+Found 1 warning while optimizing generated CSS:
+
+[2m│   }[22m
+[2m│ }[22m
+[2m│[22m @import url("https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Noto+Sans+Display:ital,wght@0,400;0,500;0,600;0,700;0,800&display=swap");
+[2m┆[22m        [33m[2m^--[22m @import rules must precede all rules aside from @charset and @layer statements[39m
+[2m┆[22m
+[2m│ :root {[22m
+[2m│   --color-teal-50: #EDF4F4;[22m
+
+✓ Compiled successfully in 3.0s
+  Running TypeScript ...
+  Finished TypeScript in 8.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/2) ...
+✓ Generating static pages using 3 workers (2/2) in 241ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /admin-accounts
+├ ƒ /agents
+├ ƒ /agents/[id]
+├ ƒ /api/[...path]
+├ ƒ /approvals
+├ ƒ /audit
+├ ƒ /blog
+├ ƒ /blog/[id]/edit
+├ ƒ /blog/[id]/revisions
+├ ƒ /blog/categories
+├ ƒ /blog/comments
+├ ƒ /blog/new
+├ ƒ /blog/tags
+├ ƒ /categories
+├ ƒ /claims
+├ ƒ /dashboard
+├ ƒ /delivery
+├ ƒ /disputes
+├ ƒ /feature-flags
+├ ƒ /invite
+├ ƒ /issues
+├ ƒ /kyc
+├ ƒ /lifecycle
+├ ƒ /login
+├ ƒ /login/forgot-password
+├ ƒ /login/reset-password
+├ ƒ /login/verify-email-change
+├ ƒ /messages
+├ ƒ /offline
+├ ƒ /payouts
+├ ƒ /properties
+├ ƒ /reports
+├ ƒ /reviews
+├ ƒ /security
+├ ƒ /services
+├ ƒ /settings
+├ ƒ /users
+├ ƒ /users/[id]
+└ ƒ /users/deleted
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
