@@ -19,6 +19,14 @@ export interface PropertyUnit {
   status?: string | null
 }
 
+export interface MetaPost {
+  id: string
+  platform: string
+  postId: string
+  postUrl: string | null
+  createdAt: string
+}
+
 export interface Property {
   id: string
   slug: string
@@ -38,6 +46,7 @@ export interface Property {
   unitMixDescription?: string | null
   units?: PropertyUnit[]
   agent: Agent | null
+  metaPosts?: MetaPost[]
 }
 
 export interface PropertiesResponse {

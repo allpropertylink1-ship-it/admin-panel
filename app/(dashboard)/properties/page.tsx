@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { BulkActionsBar } from "@/components/BulkActionsBar"
 import {
   Eye, Globe, GlobeOff,
-  AlertCircle, Building2,
+  AlertCircle, Building2, ExternalLink,
 } from "@/components/ui/icons"
 import { ExportButton } from "@/components/shared/ExportButton"
 import { ListFreshness } from "@/components/shared/ListFreshness"
@@ -121,6 +121,31 @@ const propertyColumns: ColumnDef<Property, any>[] = [
     enableHiding: true,
   },
   {
+    id: "meta",
+    header: "Meta",
+    cell: ({ row }: { row: Row<Property> }) => {
+      const post = row.original.metaPosts?.[0]
+      if (!post) return <span className="text-xs text-muted">—</span>
+      const label = post.platform === "FACEBOOK" ? "Facebook" : post.platform === "INSTAGRAM" ? "Instagram" : post.platform
+      if (!post.postUrl) return <span className="text-xs font-medium text-green-700">Posted</span>
+      return (
+        <a
+          href={post.postUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
+          title={`Posted to ${label}`}
+        >
+          Posted
+          <ExternalLink size={10} className="shrink-0" />
+        </a>
+      )
+    },
+    size: 90,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
     accessorKey: "isPublished",
     id: "isPublished",
     header: "Published",
@@ -214,6 +239,8 @@ export default function PropertiesPage() {
   const [showBin, setShowBin] = useState(false)
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null)
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
+  const [metaSharing, setMetaSharing] = useState<Record<string, boolean>>({})
+  const [metaResult, setMetaResult] = useState<{ ok: boolean; message: string } | null>(null)
   const limit = 20
 
   const fetchTabCounts = useCallback(async () => {
@@ -305,6 +332,28 @@ export default function PropertiesPage() {
     setSelectedProperty(prop)
   }
 
+  async function shareToMeta(p: Property) {
+    const alreadyShared = (p.metaPosts?.length ?? 0) > 0
+    setMetaSharing((prev) => ({ ...prev, [p.id]: true }))
+    setMetaResult(null)
+    try {
+      const { data, error } = await api.post<{ success: boolean; message?: string }>(
+        `/api/admin/properties/${p.id}/share-meta`,
+        alreadyShared ? { force: true } : undefined
+      )
+      if (error) throw new Error(error)
+      setMetaResult({
+        ok: true,
+        message: data?.message || `"${p.title}" shared to Meta.`,
+      })
+      await fetchProperties()
+    } catch (err: unknown) {
+      setMetaResult({ ok: false, message: err instanceof Error ? err.message : "Share to Meta failed." })
+    } finally {
+      setMetaSharing((prev) => { const next = { ...prev }; delete next[p.id]; return next })
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -329,6 +378,25 @@ export default function PropertiesPage() {
           onClearCache={() => { clearApiCache(); void fetchProperties() }}
         />
       </div>
+
+      {metaResult && (
+        <div
+          className={cn(
+            "flex items-start gap-2 rounded-xl border px-4 py-3 text-sm",
+            metaResult.ok
+              ? "border-green-200 bg-green-50 text-green-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          )}
+        >
+          <span>{metaResult.message}</span>
+          <button
+            onClick={() => setMetaResult(null)}
+            className="ml-auto shrink-0 text-xs font-medium underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Purpose Tabs with Counts */}
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1">
@@ -414,6 +482,19 @@ export default function PropertiesPage() {
                   <Globe size={13} className="shrink-0" />
                   Site
                 </a>
+                <Separator orient="vertical" className="my-1.5" />
+                <button
+                  onClick={() => { void shareToMeta(p) }}
+                  disabled={metaSharing[p.id]}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-foreground hover:bg-primary/5 transition-colors disabled:opacity-50"
+                >
+                  <ExternalLink size={13} className="shrink-0" />
+                  {metaSharing[p.id]
+                    ? "Sharing…"
+                    : (p.metaPosts?.length ?? 0) > 0
+                      ? "Re-share to Meta"
+                      : "Share to Meta"}
+                </button>
               </>
             )
           }}
