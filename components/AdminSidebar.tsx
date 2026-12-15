@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Users, UserCheck, Building2, Shield,
   Handshake, BarChart3, ScrollText, Settings, LogOut,
   X, Receipt, ShieldCheck, BookUser, Archive, Flag,
-  Mail, Star, Briefcase, Bell, FileText, Hash, MessageCircle,
+  Mail, Star, Briefcase, Bell, FileText, Hash, MessageCircle, TrendingUp,
 } from "@/components/ui/icons"
 
 interface NavItem {
@@ -63,6 +63,12 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/approvals", label: "Pending Approvals", icon: UserCheck, permission: "approvals" },
       { href: "/kyc", label: "KYC Verification", icon: Shield, permission: "kyc" },
+    ],
+  },
+  {
+    group: "Marketing",
+    items: [
+      { href: "/ads", label: "Ads Manager", icon: TrendingUp, permission: "ads" },
     ],
   },
   {
@@ -128,6 +134,7 @@ export function AdminSidebar() {
     if (href === "/audit") return pathname.startsWith("/audit")
     if (href === "/settings") return pathname.startsWith("/settings")
     if (href === "/feature-flags") return pathname.startsWith("/feature-flags")
+    if (href === "/ads") return pathname.startsWith("/ads")
     if (href === "/categories") return pathname.startsWith("/categories")
     if (href === "/reviews") return pathname.startsWith("/reviews")
     if (href === "/messages") return pathname.startsWith("/messages")
