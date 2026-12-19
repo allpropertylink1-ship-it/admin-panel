@@ -12,6 +12,7 @@ import {
   Handshake, BarChart3, ScrollText, Settings, LogOut,
   X, Receipt, ShieldCheck, BookUser, Archive, Flag,
   Mail, Star, Briefcase, Bell, FileText, Hash, MessageCircle, TrendingUp,
+  ClipboardList,
 } from "@/components/ui/icons"
 
 interface NavItem {
@@ -33,6 +34,7 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/users", label: "All Users", icon: Users, permission: "users" },
       { href: "/properties", label: "Properties", icon: Building2, permission: "properties" },
+      { href: "/property-requests", label: "Property Requests", icon: ClipboardList, permission: "properties" },
       { href: "/services", label: "Providers", icon: Briefcase, permission: "services" },
       { href: "/categories", label: "Categories", icon: Star, permission: "services" },
       { href: "/reviews", label: "Reviews", icon: Star, permission: "reviews" },
@@ -122,6 +124,7 @@ export function AdminSidebar() {
     if (href === "/users/deleted") return pathname === "/users/deleted"
     if (href === "/approvals") return pathname.startsWith("/approvals")
     if (href === "/properties") return pathname.startsWith("/properties")
+    if (href === "/property-requests") return pathname.startsWith("/property-requests")
     if (href === "/kyc") return pathname.startsWith("/kyc")
     if (href === "/claims") return pathname.startsWith("/claims")
     if (href === "/payouts") return pathname.startsWith("/payouts")
