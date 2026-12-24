@@ -124,19 +124,62 @@ const propertyColumns: ColumnDef<Property, any>[] = [
     id: "meta",
     header: "Meta",
     cell: ({ row }: { row: Row<Property> }) => {
-      const post = row.original.metaPosts?.[0]
-      if (!post) return <span className="text-xs text-muted">—</span>
-      const label = post.platform === "FACEBOOK" ? "Facebook" : post.platform === "INSTAGRAM" ? "Instagram" : post.platform
-      if (!post.postUrl) return <span className="text-xs font-medium text-green-700">Posted</span>
+      const posts = row.original.metaPosts ?? []
+      const job = row.original.metaShareJobs?.[0]
+      const shortName = (platform: string) =>
+        platform === "FACEBOOK" ? "FB" : platform === "INSTAGRAM" ? "IG" : platform === "TIKTOK" ? "TT" : platform
+      const fullName = (platform: string) =>
+        platform === "FACEBOOK" ? "Facebook" : platform === "INSTAGRAM" ? "Instagram" : platform === "TIKTOK" ? "TikTok" : platform
+      const uniquePlatforms = (list: string[]) => Array.from(new Set(list.filter(Boolean)))
+
+      // Real platform set: job results when present, else job platforms, else posts.
+      const jobResults = Array.isArray(job?.results)
+        ? (job!.results as Array<{ platform?: string }>).map((r) => String(r.platform ?? ""))
+        : []
+      const jobPlatforms = uniquePlatforms(
+        jobResults.length > 0 ? jobResults : (job?.platforms ?? "").split(",")
+      )
+      const postPlatforms = uniquePlatforms(posts.map((p) => p.platform))
+      const platforms = job ? jobPlatforms : postPlatforms
+      const shortSet = platforms.map(shortName).join(" · ") || "—"
+      const fullSet = platforms.map(fullName).join(", ")
+
+      if (job && (job.status === "QUEUED" || job.status === "POSTING")) {
+        return (
+          <span className="text-xs font-medium text-amber-700" title={job.message ?? "Waiting in the share queue"}>
+            {job.status === "QUEUED" ? "Queued" : "Posting"} ({shortSet})
+          </span>
+        )
+      }
+      if (job && (job.status === "FAILED" || job.status === "PARTIAL")) {
+        return (
+          <span
+            className="text-xs font-medium text-red-700"
+            title={job.message ?? "Share failed"}
+          >
+            {job.status === "PARTIAL" ? "Partial" : "Failed"} ({shortSet})
+          </span>
+        )
+      }
+
+      if (platforms.length === 0) return <span className="text-xs text-muted">—</span>
+      const post = posts.find((p) => p.postUrl)
+      if (!post?.postUrl) {
+        return (
+          <span className="text-xs font-medium text-green-700" title={`Posted to ${fullSet}`}>
+            Posted ({shortSet})
+          </span>
+        )
+      }
       return (
         <a
           href={post.postUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
-          title={`Posted to ${label}`}
+          title={`Posted to ${fullSet}`}
         >
-          Posted
+          Posted ({shortSet})
           <ExternalLink size={10} className="shrink-0" />
         </a>
       )
@@ -241,6 +284,9 @@ export default function PropertiesPage() {
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
   const [metaSharing, setMetaSharing] = useState<Record<string, boolean>>({})
   const [metaResult, setMetaResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [metaHealth, setMetaHealth] = useState<{ ok: boolean; warning: string | null; tiktokConnected?: boolean } | null>(null)
+  const [shareTarget, setShareTarget] = useState<Property | null>(null)
+  const [sharePlatforms, setSharePlatforms] = useState<string[]>(["FACEBOOK", "INSTAGRAM"])
   const limit = 20
 
   const fetchTabCounts = useCallback(async () => {
@@ -295,6 +341,17 @@ export default function PropertiesPage() {
     setTimeout(() => { void fetchTabCounts() }, 0)
   }, [fetchTabCounts])
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { data } = await api.get<{ ok: boolean; warning: string | null; tiktokConnected?: boolean }>("/api/admin/properties/meta-health")
+        if (data) setMetaHealth(data)
+      } catch {
+        // health banner is optional
+      }
+    })()
+  }, [])
+
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
     setSearch(searchInput)
@@ -332,23 +389,54 @@ export default function PropertiesPage() {
     setSelectedProperty(prop)
   }
 
-  async function shareToMeta(p: Property) {
+  function openShareDialog(p: Property) {
+    const defaults = ["FACEBOOK", "INSTAGRAM"]
+    if (metaHealth?.tiktokConnected) defaults.push("TIKTOK")
+    setSharePlatforms(defaults)
+    setShareTarget(p)
+  }
+
+  async function shareToMeta(p: Property, platforms: string[]) {
+    if (platforms.length === 0) {
+      setMetaResult({ ok: false, message: "Pick at least one platform." })
+      return
+    }
     const alreadyShared = (p.metaPosts?.length ?? 0) > 0
     setMetaSharing((prev) => ({ ...prev, [p.id]: true }))
     setMetaResult(null)
     try {
+      const body: Record<string, unknown> = { platforms }
+      if (alreadyShared) body.force = true
       const { data, error } = await api.post<{ success: boolean; message?: string }>(
         `/api/admin/properties/${p.id}/share-meta`,
-        alreadyShared ? { force: true } : undefined
+        body
       )
       if (error) throw new Error(error)
       setMetaResult({
         ok: true,
-        message: data?.message || `"${p.title}" shared to Meta.`,
+        message: data?.message || `"${p.title}" queued for sharing.`,
       })
+      setShareTarget(null)
       await fetchProperties()
     } catch (err: unknown) {
       setMetaResult({ ok: false, message: err instanceof Error ? err.message : "Share to Meta failed." })
+    } finally {
+      setMetaSharing((prev) => { const next = { ...prev }; delete next[p.id]; return next })
+    }
+  }
+
+  async function removeFromMeta(p: Property) {
+    setMetaSharing((prev) => ({ ...prev, [p.id]: true }))
+    setMetaResult(null)
+    try {
+      const { data, error } = await api.delete<{ success: boolean; message?: string }>(
+        `/api/admin/properties/${p.id}/share-meta`
+      )
+      if (error) throw new Error(error)
+      setMetaResult({ ok: true, message: data?.message || `Social posts removed for "${p.title}".` })
+      await fetchProperties()
+    } catch (err: unknown) {
+      setMetaResult({ ok: false, message: err instanceof Error ? err.message : "Remove from Meta failed." })
     } finally {
       setMetaSharing((prev) => { const next = { ...prev }; delete next[p.id]; return next })
     }
@@ -395,6 +483,13 @@ export default function PropertiesPage() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {metaHealth && (metaHealth.warning || !metaHealth.ok) && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <span>{metaHealth.warning || "Facebook/Instagram posting has a connection problem."}</span>
         </div>
       )}
 
@@ -484,7 +579,7 @@ export default function PropertiesPage() {
                 </a>
                 <Separator orient="vertical" className="my-1.5" />
                 <button
-                  onClick={() => { void shareToMeta(p) }}
+                  onClick={() => openShareDialog(p)}
                   disabled={metaSharing[p.id]}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-foreground hover:bg-primary/5 transition-colors disabled:opacity-50"
                 >
@@ -495,6 +590,16 @@ export default function PropertiesPage() {
                       ? "Re-share to Meta"
                       : "Share to Meta"}
                 </button>
+                {(p.metaPosts?.length ?? 0) > 0 && (
+                  <button
+                    onClick={() => { void removeFromMeta(p) }}
+                    disabled={metaSharing[p.id]}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left text-red-700 hover:bg-red-50 transition-colors disabled:opacity-50"
+                  >
+                    <AlertCircle size={13} className="shrink-0" />
+                    Remove from Meta
+                  </button>
+                )}
               </>
             )
           }}
@@ -516,14 +621,21 @@ export default function PropertiesPage() {
             { label: "Delete", action: "delete", variant: "destructive", requiresConfirmation: true },
             { label: "Approve", action: "approve", requiresConfirmation: true },
             { label: "Reject", action: "reject", variant: "destructive", requiresConfirmation: true },
+            { label: "Share to Meta", action: "share-meta", requiresConfirmation: true },
             { label: "Publish", action: "publish" },
             { label: "Unpublish", action: "unpublish" },
           ]}
           onAction={async (action) => {
             setLoading(true)
             try {
-              const { error } = await api.post("/api/admin/properties/bulk", action === "purge" ? { ids: selectedIds, action, confirmAll: true } : { ids: selectedIds, action })
+              const { data, error } = await api.post<{ success: boolean; message?: string }>(
+                "/api/admin/properties/bulk",
+                action === "purge" ? { ids: selectedIds, action, confirmAll: true } : { ids: selectedIds, action }
+              )
               if (error) throw new Error(error)
+              if (action === "share-meta") {
+                setMetaResult({ ok: true, message: data?.message || "Listings queued for sharing." })
+              }
               setSelectedIds([])
               await fetchProperties()
             } catch (err: unknown) {
@@ -535,6 +647,57 @@ export default function PropertiesPage() {
           loading={loading}
         />
       </div>
+
+      {shareTarget && (
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-foreground">Share to social</h3>
+            <p className="mt-1 truncate text-sm text-muted" title={shareTarget.title}>{shareTarget.title}</p>
+            <div className="mt-4 space-y-2">
+              {([
+                { id: "FACEBOOK", label: "Facebook Page" },
+                { id: "INSTAGRAM", label: "Instagram" },
+                { id: "TIKTOK", label: metaHealth?.tiktokConnected ? "TikTok" : "TikTok (not connected)" },
+              ] as const).map((opt) => {
+                const checked = sharePlatforms.includes(opt.id)
+                const disabled = opt.id === "TIKTOK" && !metaHealth?.tiktokConnected
+                return (
+                  <label key={opt.id} className={cn("flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={disabled}
+                      onChange={(e) => {
+                        setSharePlatforms((prev) =>
+                          e.target.checked ? Array.from(new Set([...prev, opt.id])) : prev.filter((x) => x !== opt.id)
+                        )
+                      }}
+                    />
+                    {opt.label}
+                  </label>
+                )
+              })}
+            </div>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShareTarget(null)}
+                className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground hover:bg-background transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!!metaSharing[shareTarget.id]}
+                onClick={() => { void shareToMeta(shareTarget, sharePlatforms) }}
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors disabled:opacity-50"
+              >
+                {metaSharing[shareTarget.id] ? "Queuing…" : "Queue share"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <PropertyModal
         property={selectedProperty}

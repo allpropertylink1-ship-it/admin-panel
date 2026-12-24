@@ -47,6 +47,17 @@ export interface Property {
   units?: PropertyUnit[]
   agent: Agent | null
   metaPosts?: MetaPost[]
+  metaShareJobs?: MetaShareJob[]
+}
+
+export interface MetaShareJob {
+  id: string
+  status: string
+  message: string | null
+  platforms: string
+  results?: unknown
+  createdAt: string
+  finishedAt: string | null
 }
 
 export interface PropertiesResponse {

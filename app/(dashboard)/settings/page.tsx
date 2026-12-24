@@ -28,6 +28,7 @@ interface Settings {
   whatsappNumber: string;
   whatsappResponseTime: string;
   maintenanceMode: boolean;
+  autoShareMetaOnApproval: boolean;
   maintenanceTitle: string;
   maintenanceMessage: string;
   notificationPolicy: Record<string, Record<string, boolean>>;
@@ -78,6 +79,7 @@ const defaultSettings: Settings = {
   whatsappNumber: "",
   whatsappResponseTime: "Within 1 hour",
   maintenanceMode: false,
+  autoShareMetaOnApproval: false,
   maintenanceTitle: "We'll be back shortly",
   maintenanceMessage:
     "Our site is currently undergoing scheduled maintenance. Thank you for your patience and understanding.",
@@ -529,6 +531,37 @@ export default function SettingsPage() {
             </button>
             <p className="mt-1 text-xs text-muted">
               Opens the live site in a new tab with a 12-hour preview bypass.
+            </p>
+          </div>
+        </SectionCard>
+
+        <SectionCard icon={<Globe size={18} />} title="Social posting">
+          <div>
+            <span className="block text-sm font-medium text-foreground">
+              Auto-post on approval
+            </span>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {([false, true] as boolean[]).map((mode) => (
+                <button
+                  key={String(mode)}
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={() => updateField("autoShareMetaOnApproval", mode)}
+                  className={cn(
+                    "rounded-xl border px-3 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50",
+                    form.autoShareMetaOnApproval === mode
+                      ? mode
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-border bg-background text-foreground"
+                      : "border-border bg-background text-muted hover:border-primary/40 hover:text-foreground"
+                  )}
+                >
+                  {mode ? "On" : "Off"}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              When ON, a listing that an admin approves is queued for Facebook and Instagram (plus TikTok when connected). The queue posts one listing at a time and keeps the Instagram daily limit safe.
             </p>
           </div>
         </SectionCard>
