@@ -17,7 +17,7 @@ import { AdminDataGrid } from "@/components/shared/AdminDataGrid"
 import { Separator } from "@/components/ui/separator"
 import type { ColumnDef, Row } from "@tanstack/react-table"
 
-import type { Property, PropertiesResponse } from "./types"
+import type { Property, PropertiesResponse, MetaShareJob } from "./types"
 
 const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
   APPROVED: { bg: "bg-green-100", text: "text-green-800", label: "Approved" },
@@ -287,6 +287,10 @@ export default function PropertiesPage() {
   const [metaHealth, setMetaHealth] = useState<{ ok: boolean; warning: string | null; tiktokConnected?: boolean } | null>(null)
   const [shareTarget, setShareTarget] = useState<Property | null>(null)
   const [sharePlatforms, setSharePlatforms] = useState<string[]>(["FACEBOOK", "INSTAGRAM"])
+  // Share queue tracker: started when the admin queues posts, polls until every
+  // job in this batch is finished, then stops.
+  const [shareWatchStart, setShareWatchStart] = useState<number | null>(null)
+  const [queueJobs, setQueueJobs] = useState<MetaShareJob[] | null>(null)
   const limit = 20
 
   const fetchTabCounts = useCallback(async () => {
@@ -352,6 +356,44 @@ export default function PropertiesPage() {
     })()
   }, [])
 
+  // Poll the share queue while this batch has jobs that are not finished.
+  useEffect(() => {
+    if (shareWatchStart === null) return
+    let cancelled = false
+    let lastSig = ""
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const poll = async () => {
+      if (cancelled) return
+      try {
+        const { data } = await api.get<{ jobs: MetaShareJob[] }>("/api/admin/properties/meta-jobs")
+        if (cancelled || !data?.jobs) return
+        const mine = data.jobs
+          .filter((j) => new Date(j.createdAt).getTime() >= shareWatchStart - 5000)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        setQueueJobs(mine)
+        const sig = mine.map((j) => `${j.id}:${j.status}`).join(",")
+        if (sig !== lastSig) {
+          lastSig = sig
+          void fetchProperties()
+        }
+        const stillRunning = mine.some((j) => j.status === "QUEUED" || j.status === "POSTING")
+        if (stillRunning) {
+          timer = setTimeout(() => { void poll() }, 5000)
+        }
+      } catch {
+        // keep watching; try again shortly
+        timer = setTimeout(() => { void poll() }, 5000)
+      }
+    }
+
+    void poll()
+    return () => {
+      cancelled = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [shareWatchStart, fetchProperties])
+
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
     setSearch(searchInput)
@@ -401,7 +443,10 @@ export default function PropertiesPage() {
       setMetaResult({ ok: false, message: "Pick at least one platform." })
       return
     }
-    const alreadyShared = (p.metaPosts?.length ?? 0) > 0
+    // Only force re-post when every picked platform already has a post.
+    // If one platform failed earlier, share just the missing platform.
+    const postedPlatforms = new Set((p.metaPosts ?? []).map((m) => m.platform))
+    const alreadyShared = platforms.length > 0 && platforms.every((pl) => postedPlatforms.has(pl))
     setMetaSharing((prev) => ({ ...prev, [p.id]: true }))
     setMetaResult(null)
     try {
@@ -414,8 +459,10 @@ export default function PropertiesPage() {
       if (error) throw new Error(error)
       setMetaResult({
         ok: true,
-        message: data?.message || `"${p.title}" queued for sharing.`,
+        message: `${data?.message || `"${p.title}" queued for sharing.`} Progress shows below.`,
       })
+      setQueueJobs(null)
+      setShareWatchStart(Date.now())
       setShareTarget(null)
       await fetchProperties()
     } catch (err: unknown) {
@@ -485,6 +532,61 @@ export default function PropertiesPage() {
           </button>
         </div>
       )}
+
+      {queueJobs && queueJobs.length > 0 && (() => {
+        const queuedJobs = queueJobs.filter((j) => j.status === "QUEUED")
+        const postingJobs = queueJobs.filter((j) => j.status === "POSTING")
+        const doneJobs = queueJobs.filter((j) => j.status === "DONE")
+        const partialJobs = queueJobs.filter((j) => j.status === "PARTIAL")
+        const failedJobs = queueJobs.filter((j) => j.status === "FAILED")
+        const totalJobs = queueJobs.length
+        const finishedCount = doneJobs.length + partialJobs.length + failedJobs.length
+        const running = postingJobs.length > 0 || queuedJobs.length > 0
+        const problems = [...partialJobs, ...failedJobs]
+        const current = postingJobs[0]
+        return (
+          <div
+            className={cn(
+              "rounded-xl border px-4 py-3 text-sm",
+              running
+                ? "border-blue-200 bg-blue-50 text-blue-900"
+                : problems.length > 0
+                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                  : "border-green-200 bg-green-50 text-green-800"
+            )}
+          >
+            <div className="flex items-start gap-2">
+              <span className="font-medium">
+                {running
+                  ? `Sharing to social: ${finishedCount} of ${totalJobs} finished.`
+                  : `Sharing finished: ${doneJobs.length} done${problems.length ? `, ${problems.length} with a problem` : ", no failures"}.`}
+              </span>
+              <button
+                onClick={() => { setShareWatchStart(null); setQueueJobs(null) }}
+                className="ml-auto shrink-0 text-xs font-medium underline"
+              >
+                Close
+              </button>
+            </div>
+            {running && (
+              <p className="mt-1">
+                Posting now: {postingJobs.length}. Waiting: {queuedJobs.length}. Failed: {failedJobs.length}.
+                {current ? ` Current listing: "${current.propertyTitle}".` : ""}
+                {" "}This page updates every 5 seconds.
+              </p>
+            )}
+            {problems.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs">
+                {problems.map((j) => (
+                  <li key={j.id}>
+                    <span className="font-medium">{j.propertyTitle}:</span> {j.message || (j.status === "PARTIAL" ? "Partly posted" : "Failed")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })()}
 
       {metaHealth && (metaHealth.warning || !metaHealth.ok) && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -586,9 +688,13 @@ export default function PropertiesPage() {
                   <ExternalLink size={13} className="shrink-0" />
                   {metaSharing[p.id]
                     ? "Sharing…"
-                    : (p.metaPosts?.length ?? 0) > 0
-                      ? "Re-share to Meta"
-                      : "Share to Meta"}
+                    : (() => {
+                        const posted = new Set((p.metaPosts ?? []).map((m) => m.platform))
+                        const missing = ["FACEBOOK", "INSTAGRAM"].filter((pl) => !posted.has(pl))
+                        if (posted.size === 0) return "Share to Meta"
+                        if (missing.length === 0) return "Re-share to Meta"
+                        return `Share to ${missing.map((pl) => (pl === "FACEBOOK" ? "Facebook" : "Instagram")).join(" + ")}`
+                      })()}
                 </button>
                 {(p.metaPosts?.length ?? 0) > 0 && (
                   <button
@@ -634,7 +740,9 @@ export default function PropertiesPage() {
               )
               if (error) throw new Error(error)
               if (action === "share-meta") {
-                setMetaResult({ ok: true, message: data?.message || "Listings queued for sharing." })
+                setMetaResult({ ok: true, message: `${data?.message || "Listings queued for sharing."} Progress shows below.` })
+                setQueueJobs(null)
+                setShareWatchStart(Date.now())
               }
               setSelectedIds([])
               await fetchProperties()

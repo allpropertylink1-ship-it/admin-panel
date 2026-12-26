@@ -52,11 +52,14 @@ export interface Property {
 
 export interface MetaShareJob {
   id: string
+  propertyId: string
+  propertyTitle: string
   status: string
   message: string | null
   platforms: string
   results?: unknown
   createdAt: string
+  startedAt: string | null
   finishedAt: string | null
 }
 
