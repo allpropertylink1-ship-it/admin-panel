@@ -189,6 +189,25 @@ const propertyColumns: ColumnDef<Property, any>[] = [
     enableHiding: true,
   },
   {
+    id: "clicks",
+    header: "Clicks",
+    cell: ({ row }: { row: Row<Property> }) => {
+      const counts = row.original.clickCounts
+      if (!counts || (counts.phone === 0 && counts.whatsapp === 0)) {
+        return <span className="text-xs text-muted">—</span>
+      }
+      return (
+        <span className="whitespace-nowrap text-xs text-muted" title={`Call clicks: ${counts.phone} · WhatsApp clicks: ${counts.whatsapp}`}>
+          <span className="font-medium text-foreground">{counts.phone}</span> call ·{" "}
+          <span className="font-medium text-foreground">{counts.whatsapp}</span> WhatsApp
+        </span>
+      )
+    },
+    size: 140,
+    enableSorting: false,
+    enableHiding: true,
+  },
+  {
     accessorKey: "isPublished",
     id: "isPublished",
     header: "Published",

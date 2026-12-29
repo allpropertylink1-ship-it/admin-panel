@@ -71,6 +71,7 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     group: "Marketing",
     items: [
       { href: "/ads", label: "Ads Manager", icon: TrendingUp, permission: "ads" },
+      { href: "/social-insights", label: "Social Insights", icon: BarChart3, permission: "socialInsights" },
     ],
   },
   {

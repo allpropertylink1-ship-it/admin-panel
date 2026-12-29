@@ -48,6 +48,7 @@ export interface Property {
   agent: Agent | null
   metaPosts?: MetaPost[]
   metaShareJobs?: MetaShareJob[]
+  clickCounts?: { phone: number; whatsapp: number }
 }
 
 export interface MetaShareJob {
