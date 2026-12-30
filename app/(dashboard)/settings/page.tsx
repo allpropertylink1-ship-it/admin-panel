@@ -29,6 +29,7 @@ interface Settings {
   whatsappResponseTime: string;
   maintenanceMode: boolean;
   autoShareMetaOnApproval: boolean;
+  aiDraftModel: string;
   maintenanceTitle: string;
   maintenanceMessage: string;
   notificationPolicy: Record<string, Record<string, boolean>>;
@@ -80,6 +81,7 @@ const defaultSettings: Settings = {
   whatsappResponseTime: "Within 1 hour",
   maintenanceMode: false,
   autoShareMetaOnApproval: false,
+  aiDraftModel: "",
   maintenanceTitle: "We'll be back shortly",
   maintenanceMessage:
     "Our site is currently undergoing scheduled maintenance. Thank you for your patience and understanding.",
@@ -562,6 +564,29 @@ export default function SettingsPage() {
             </div>
             <p className="mt-1 text-xs text-muted">
               When ON, a listing that an admin approves is queued for Facebook and Instagram (plus TikTok when connected). The queue posts one listing at a time and keeps the Instagram daily limit safe.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="aiDraftModel" className="block text-sm font-medium text-foreground">
+              AI draft model
+            </label>
+            <input
+              id="aiDraftModel"
+              type="text"
+              list="aiDraftModelOptions"
+              value={form.aiDraftModel}
+              onChange={(e) => updateField("aiDraftModel", e.target.value)}
+              disabled={!canWrite}
+              placeholder="Use AI_DRAFT_MODEL from the server (for example meta/llama-3.1-8b-instruct)"
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            />
+            <datalist id="aiDraftModelOptions">
+              <option value="meta/llama-3.1-8b-instruct" />
+              <option value="meta/llama-3.3-70b-instruct" />
+              <option value="nvidia/llama-3.1-nemotron-70b-instruct" />
+            </datalist>
+            <p className="mt-1 text-xs text-muted">
+              Used for the AI draft button in Social Posts and the share box. Copy the exact model ID from your AI provider (for example build.nvidia.com for NVIDIA). Leave empty to use AI_DRAFT_MODEL from the server. The API key always stays in the server .env.
             </p>
           </div>
         </SectionCard>

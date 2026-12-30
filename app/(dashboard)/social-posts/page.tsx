@@ -50,6 +50,9 @@ interface JobRow {
 interface SocialStatus {
   tiktok?: { connected?: boolean }
   aiDraft?: boolean
+  aiDraftKeySet?: boolean
+  aiDraftModel?: string
+  aiDraftModelFromAdmin?: boolean
 }
 
 const PLATFORM_OPTIONS: { id: string; label: string }[] = [
@@ -453,8 +456,10 @@ export default function SocialPostsPage() {
           </button>
           <span className="text-[11px] text-muted">
             {status.aiDraft
-              ? "AI writes a draft from your idea or the text you typed. Check it before posting."
-              : "AI draft is not set up yet. Add ARK_API_KEY and ARK_MODEL_ID on the backend to turn it on."}
+              ? `AI writes a draft with ${status.aiDraftModel}. Check it before posting. Change the model in Platform Settings.`
+              : status.aiDraftKeySet
+                ? "AI draft needs a model. Set AI draft model in Platform Settings."
+                : "AI draft is not set up yet. Add AI_DRAFT_API_KEY (or ARK_API_KEY) to the backend .env, then restart."}
           </span>
         </div>
 
