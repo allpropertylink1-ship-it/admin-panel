@@ -34,6 +34,8 @@ interface SocialPost {
   postId: string
   postUrl: string | null
   createdAt: string
+  removed: boolean
+  removedAt: string | null
   property: {
     id: string
     title: string
@@ -292,11 +294,17 @@ export default function SocialInsightsPage() {
                           <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", pm.className)}>
                             {pm.label}
                           </span>
+                          {post.removed && (
+                            <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                              Removed
+                            </span>
+                          )}
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
                           Posted {formatDate(post.createdAt)}
                           {post.property?.city ? ` · ${post.property.city}` : ""}
-                          {latest ? ` · Stats ${formatDate(latest.date)}` : " · No stats yet"}
+                          {post.removed ? ` · Removed ${formatDate(post.removedAt)}` : ""}
+                          {latest ? ` · ${post.removed ? "Last stats" : "Stats"} ${formatDate(latest.date)}` : " · No stats yet"}
                         </p>
                         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-5">
                           <Metric label="Likes" value={compactNumber(latest?.likes ?? null)} />
