@@ -61,7 +61,9 @@ interface CampaignRow {
 
 interface BoostJob {
   id: string
-  propertyId: string
+  propertyId: string | null
+  metaPostId?: string
+  postPlatform?: string
   propertyTitle: string
   status: "queued" | "creating" | "done" | "failed"
   message?: string
@@ -126,15 +128,19 @@ const SPECIAL_CATEGORIES = [
 ]
 
 function money(value: number, currency: string): string {
+  const amount = Number.isFinite(value) ? value : 0
+  const cur = (currency || "KES").toUpperCase()
   try {
+    // Always show the full value, with both cents digits. No rounding away
+    // small amounts and no short forms like 1.2K.
     return new Intl.NumberFormat("en-KE", {
       style: "currency",
-      currency: currency || "USD",
+      currency: cur,
       maximumFractionDigits: 2,
-      minimumFractionDigits: 0,
-    }).format(value)
+      minimumFractionDigits: 2,
+    }).format(amount)
   } catch {
-    return `${currency || "USD"} ${value.toFixed(2)}`
+    return `${cur} ${amount.toFixed(2)}`
   }
 }
 
@@ -208,7 +214,8 @@ export default function AdsManagerPage() {
     return () => clearTimeout(t)
   }, [data, fetchOverview])
 
-  const currency = data?.account?.currency || "USD"
+  const currency = data?.account?.currency || "KES"
+  const adsPermissionProblem = /ads_management|ads_read|\(#200\)/i.test(error)
   const summary = data?.summary
 
   async function toggleStatus(c: CampaignRow) {
@@ -354,10 +361,19 @@ export default function AdsManagerPage() {
       )}
 
       {error && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle size={16} className="shrink-0" />
-          <span>{error}</span>
-          <button onClick={() => setError("")} className="ml-auto text-xs font-medium underline">Dismiss</button>
+        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <span className="break-words">{error}</span>
+            {adsPermissionProblem && (
+              <p className="mt-1.5 text-xs text-red-800">
+                The Meta login does not have ad permissions. Click Reconnect Facebook / Instagram on the
+                Properties page and allow ads access. Also make sure the ad account is shared with that
+                Facebook user, or with the system user, in Meta Business Settings.
+              </p>
+            )}
+          </div>
+          <button onClick={() => setError("")} className="ml-auto shrink-0 text-xs font-medium underline">Dismiss</button>
         </div>
       )}
 
@@ -639,7 +655,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 truncate text-lg font-bold text-foreground tabular-nums" title={value}>{value}</p>
+      <p className="mt-1 break-words text-lg font-bold leading-tight text-foreground tabular-nums" title={value}>{value}</p>
     </div>
   )
 }
@@ -648,7 +664,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-[10px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="font-semibold text-foreground tabular-nums">{value}</p>
+      <p className="break-words font-semibold text-foreground tabular-nums">{value}</p>
     </div>
   )
 }
@@ -854,7 +870,7 @@ function BoostModal({
 
           {selected && (
             <p className="rounded-xl bg-primary/5 px-3 py-2.5 text-xs text-foreground">
-              Will boost <strong>{selected.title}</strong> at <strong>{dailyBudget || "0"}/day</strong> for{" "}
+              Will boost <strong>{selected.title}</strong> at <strong>{money(Number(dailyBudget) || 0, currency)}/day</strong> for{" "}
               <strong>{durationDays || "0"} day{Number(durationDays) === 1 ? "" : "s"}</strong>. The ad starts
               immediately and targets Facebook and Instagram users in Kenya.
             </p>
