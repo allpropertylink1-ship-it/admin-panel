@@ -306,6 +306,9 @@ export default function PropertiesPage() {
   const [metaHealth, setMetaHealth] = useState<{ ok: boolean; warning: string | null; tiktokConnected?: boolean } | null>(null)
   const [shareTarget, setShareTarget] = useState<Property | null>(null)
   const [sharePlatforms, setSharePlatforms] = useState<string[]>(["FACEBOOK", "INSTAGRAM"])
+  const [shareWhen, setShareWhen] = useState("")
+  const [shareCaption, setShareCaption] = useState("")
+  const [shareDrafting, setShareDrafting] = useState(false)
   // Share queue tracker: started when the admin queues posts, polls until every
   // job in this batch is finished, then stops.
   const [shareWatchStart, setShareWatchStart] = useState<number | null>(null)
@@ -481,7 +484,43 @@ export default function PropertiesPage() {
     const defaults = ["FACEBOOK", "INSTAGRAM"]
     if (metaHealth?.tiktokConnected) defaults.push("TIKTOK")
     setSharePlatforms(defaults)
+    setShareWhen("")
+    setShareCaption("")
     setShareTarget(p)
+  }
+
+  function listingFacts(p: Property): string[] {
+    return [
+      p.title,
+      p.city ? `City: ${p.city}` : "",
+      p.price != null ? `Price: ${p.currency || "KES"} ${Number(p.price).toLocaleString()}` : "",
+      p.listingPurpose ? `Purpose: ${p.listingPurpose}` : "",
+    ].filter(Boolean)
+  }
+
+  function fillListingTemplate(p: Property) {
+    setShareCaption(
+      `Just listed: ${p.title} in ${p.city || "Kenya"}${p.price != null ? ` — ${p.currency || "KES"} ${Number(p.price).toLocaleString()}` : ""}.\n\nSee photos and full details on All Property Link.`
+    )
+  }
+
+  async function draftListingCaption(p: Property, platforms: string[]) {
+    setShareDrafting(true)
+    setMetaResult(null)
+    try {
+      const { data, error } = await api.post<{ text?: string }>("/api/admin/social/draft", {
+        prompt: shareCaption.trim() || "Write a short caption for this property listing.",
+        platform: platforms[0] || "FACEBOOK",
+        kind: "listing",
+        facts: listingFacts(p),
+      })
+      if (error || !data?.text) throw new Error(error || "AI draft failed.")
+      setShareCaption(data.text)
+    } catch (e) {
+      setMetaResult({ ok: false, message: e instanceof Error ? e.message : "AI draft failed." })
+    } finally {
+      setShareDrafting(false)
+    }
   }
 
   async function shareToMeta(p: Property, platforms: string[]) {
@@ -498,6 +537,8 @@ export default function PropertiesPage() {
     try {
       const body: Record<string, unknown> = { platforms }
       if (alreadyShared) body.force = true
+      if (shareWhen) body.scheduledAt = new Date(shareWhen).toISOString()
+      if (shareCaption.trim()) body.caption = shareCaption.trim()
       const { data, error } = await api.post<{ success: boolean; message?: string }>(
         `/api/admin/properties/${p.id}/share-meta`,
         body
@@ -854,6 +895,47 @@ export default function PropertiesPage() {
                 )
               })}
             </div>
+            <div className="mt-4">
+              <label className="block text-xs font-medium text-muted">
+                Caption (optional — leave empty to use the automatic listing caption)
+                <textarea
+                  value={shareCaption}
+                  onChange={(e) => setShareCaption(e.target.value)}
+                  rows={3}
+                  maxLength={4000}
+                  placeholder="Write a caption, or use the template or AI draft."
+                  className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fillListingTemplate(shareTarget)}
+                  className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-gray-50"
+                >
+                  Use template
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { void draftListingCaption(shareTarget, sharePlatforms) }}
+                  disabled={shareDrafting}
+                  className="rounded-lg border border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+                >
+                  {shareDrafting ? "Writing…" : "AI draft"}
+                </button>
+              </div>
+            </div>
+            <div className="mt-3">
+              <label className="block text-xs font-medium text-muted">
+                Schedule (optional — leave empty to post now)
+                <input
+                  type="datetime-local"
+                  value={shareWhen}
+                  onChange={(e) => setShareWhen(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
+                />
+              </label>
+            </div>
             <div className="mt-5 flex justify-end gap-3">
               <button
                 type="button"
@@ -868,7 +950,7 @@ export default function PropertiesPage() {
                 onClick={() => { void shareToMeta(shareTarget, sharePlatforms) }}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors disabled:opacity-50"
               >
-                {metaSharing[shareTarget.id] ? "Queuing…" : "Queue share"}
+                {metaSharing[shareTarget.id] ? "Queuing…" : shareWhen ? "Schedule share" : "Queue share"}
               </button>
             </div>
           </div>

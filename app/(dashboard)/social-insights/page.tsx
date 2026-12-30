@@ -43,6 +43,7 @@ interface SocialPost {
     slug: string
     coverImage: string | null
   } | null
+  socialPost?: { id: string; label: string | null; coverImage: string | null } | null
   latest: Snapshot | null
   history: Snapshot[]
 }
@@ -458,16 +459,17 @@ export default function SocialInsightsPage() {
             <div className="space-y-3">
               {posts.map((post) => {
                 const pm = platformMeta(post.platform)
-                const title = post.property?.title || "Deleted listing"
+                const title = post.property?.title || post.socialPost?.label || "Deleted listing"
+                const cover = post.property?.coverImage || post.socialPost?.coverImage || null
                 const latest = post.latest
                 const open = openId === post.id
                 return (
                   <div key={post.id} className="rounded-xl border border-border bg-card shadow-sm">
                     <div className="flex flex-wrap items-start gap-3 p-4">
-                      {post.property?.coverImage ? (
+                      {cover ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={absUpload(post.property.coverImage)}
+                          src={absUpload(cover)}
                           alt={title}
                           className="h-16 w-20 shrink-0 rounded-lg object-cover bg-muted/10"
                         />
@@ -490,7 +492,7 @@ export default function SocialInsightsPage() {
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
                           Posted {formatDate(post.createdAt)}
-                          {post.property?.city ? ` · ${post.property.city}` : ""}
+                          {post.property?.city ? ` · ${post.property.city}` : post.socialPost ? " · Free post" : ""}
                           {post.removed ? ` · Removed ${formatDate(post.removedAt)}` : ""}
                           {latest ? ` · ${post.removed ? "Last stats" : "Stats"} ${formatDate(latest.date)}` : " · No stats yet"}
                         </p>
