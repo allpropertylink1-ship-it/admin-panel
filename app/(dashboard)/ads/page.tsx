@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { absUpload } from "@/lib/img"
-import type { PropertiesResponse, Property } from "../properties/types"
+import { money, compactNumber } from "@/lib/format"
 import {
   AlertCircle,
   BarChart3,
@@ -16,10 +16,15 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Search,
   TrendingUp,
-  X,
 } from "@/components/ui/icons"
+
+import { DATE_PRESETS } from "@/lib/ads-constants"
+import { formatDate, campaignStatusMeta, boostJobStatusMeta } from "@/lib/ads-utils"
+import { StatCard } from "@/components/shared/StatCard"
+import { Metric } from "@/components/shared/Metric"
+import { BoostModal } from "@/components/shared/BoostModal"
+
 
 interface CampaignInsights {
   spend: number
@@ -107,65 +112,6 @@ interface DailyPoint {
   reach: number
   ctr: number
   cpc: number
-}
-
-const DATE_PRESETS: { value: string; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "last_7d", label: "Last 7 days" },
-  { value: "last_14d", label: "Last 14 days" },
-  { value: "last_30d", label: "Last 30 days" },
-  { value: "this_month", label: "This month" },
-  { value: "last_month", label: "Last month" },
-]
-
-const SPECIAL_CATEGORIES = [
-  { value: "NONE", label: "None" },
-  { value: "HOUSING", label: "Housing" },
-  { value: "EMPLOYMENT", label: "Employment" },
-  { value: "CREDIT", label: "Credit" },
-  { value: "SOCIAL_ISSUES_ELECTIONS_POLITICS", label: "Social issues / politics" },
-]
-
-function money(value: number, currency: string): string {
-  const amount = Number.isFinite(value) ? value : 0
-  const cur = (currency || "KES").toUpperCase()
-  try {
-    // Always show the full value, with both cents digits. No rounding away
-    // small amounts and no short forms like 1.2K.
-    return new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: cur,
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-    }).format(amount)
-  } catch {
-    return `${cur} ${amount.toFixed(2)}`
-  }
-}
-
-function compactNumber(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 10_000) return `${(value / 1_000).toFixed(1)}K`
-  return new Intl.NumberFormat("en-KE").format(Math.round(value))
-}
-
-function statusMeta(effective: string): { label: string; className: string } {
-  const s = (effective || "").toUpperCase()
-  if (s === "ACTIVE") return { label: "Active", className: "border-emerald-200 bg-emerald-50 text-emerald-700" }
-  if (s.includes("PAUSED")) return { label: "Paused", className: "border-amber-200 bg-amber-50 text-amber-700" }
-  if (s === "DISAPPROVED" || s.includes("REJECTED")) return { label: "Rejected", className: "border-red-200 bg-red-50 text-red-700" }
-  if (s === "PENDING_REVIEW" || s === "IN_PROCESS") return { label: "In review", className: "border-blue-200 bg-blue-50 text-blue-700" }
-  if (!s) return { label: "Unknown", className: "border-border bg-muted/10 text-muted" }
-  const pretty = s.replace(/_/g, " ").toLowerCase()
-  return { label: pretty.charAt(0).toUpperCase() + pretty.slice(1), className: "border-border bg-muted/10 text-muted" }
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—"
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return "—"
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
 }
 
 export default function AdsManagerPage() {
@@ -421,14 +367,10 @@ export default function AdsManagerPage() {
                     <span
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                        job.status === "done"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : job.status === "failed"
-                            ? "border-red-200 bg-red-50 text-red-700"
-                            : "border-blue-200 bg-blue-50 text-blue-700"
+                        boostJobStatusMeta(job.status).className
                       )}
                     >
-                      {job.status === "queued" || job.status === "creating" ? "Creating…" : job.status === "done" ? "Started" : "Failed"}
+                      {boostJobStatusMeta(job.status).label}
                     </span>
                     {(job.error || job.message) && (
                       <span className={cn("text-xs break-words", job.status === "failed" ? "text-red-600" : "text-muted")}>
@@ -462,7 +404,7 @@ export default function AdsManagerPage() {
           ) : (
             <div className="space-y-3">
               {data.campaigns.map((c) => {
-                const st = statusMeta(c.effectiveStatus)
+                const st = campaignStatusMeta(c.effectiveStatus)
                 const running = c.effectiveStatus === "ACTIVE"
                 const title = c.property?.title || c.name
                 const open = detailId === c.id
@@ -647,261 +589,6 @@ export default function AdsManagerPage() {
           onQueued={onBoostQueued}
         />
       )}
-    </div>
-  )
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 break-words text-lg font-bold leading-tight text-foreground tabular-nums" title={value}>{value}</p>
-    </div>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[10px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="break-words font-semibold text-foreground tabular-nums">{value}</p>
-    </div>
-  )
-}
-
-function BoostModal({
-  currency,
-  onClose,
-  onQueued,
-}: {
-  currency: string
-  onClose: () => void
-  onQueued: (message: string) => void
-}) {
-  const [query, setQuery] = useState("")
-  const [properties, setProperties] = useState<Property[]>([])
-  const [propsLoading, setPropsLoading] = useState(false)
-  const [propsError, setPropsError] = useState("")
-  const [selected, setSelected] = useState<Property | null>(null)
-  const [dailyBudget, setDailyBudget] = useState("5")
-  const [durationDays, setDurationDays] = useState("7")
-  const [specialCategory, setSpecialCategory] = useState("NONE")
-  const [submitting, setSubmitting] = useState(false)
-  const [formError, setFormError] = useState("")
-  const reqRef = useRef(0)
-
-  const loadProperties = useCallback(async (search: string) => {
-    const reqId = ++reqRef.current
-    setPropsLoading(true)
-    setPropsError("")
-    try {
-      const params = new URLSearchParams()
-      if (search) params.set("search", search)
-      params.set("page", "1")
-      params.set("limit", "12")
-      const { data, error } = await api.get<PropertiesResponse>(`/api/admin/properties?${params.toString()}`)
-      if (reqId !== reqRef.current) return
-      if (error || !data) throw new Error(error || "Could not load properties")
-      setProperties(data.properties || [])
-    } catch (e: unknown) {
-      if (reqId !== reqRef.current) return
-      setPropsError(e instanceof Error ? e.message : "Could not load properties")
-    } finally {
-      if (reqId === reqRef.current) setPropsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    const t = setTimeout(() => { void loadProperties(query.trim()) }, 300)
-    return () => clearTimeout(t)
-  }, [query, loadProperties])
-
-  async function submit() {
-    if (!selected) {
-      setFormError("Select a listing to boost.")
-      return
-    }
-    const budget = Number(dailyBudget)
-    const days = Number(durationDays)
-    if (!Number.isFinite(budget) || budget < 1) {
-      setFormError("Daily budget must be at least 1.00.")
-      return
-    }
-    if (!Number.isFinite(days) || days < 1 || days > 90) {
-      setFormError("Duration must be between 1 and 90 days.")
-      return
-    }
-    setSubmitting(true)
-    setFormError("")
-    try {
-      const { data, error } = await api.post<{ queued?: boolean; message?: string }>("/api/admin/ads/boost", {
-        propertyId: selected.id,
-        dailyBudget: Math.round(budget * 100),
-        durationDays: Math.round(days),
-        specialAdCategory: specialCategory,
-      })
-      if (error || !data) throw new Error(error || "Boost failed")
-      onQueued(data.message || `Boost for "${selected.title}" queued.`)
-    } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : "Boost failed")
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">Boost a listing</h2>
-            <p className="mt-0.5 text-xs text-muted">Creates and starts a Meta traffic campaign for the listing.</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-gray-100 hover:text-foreground" aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1.5">Listing</label>
-            <div className="relative">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by title, description or address…"
-                className="w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-              />
-            </div>
-            <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-border">
-              {propsLoading ? (
-                <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted">
-                  <Loader2 size={15} className="animate-spin" /> Loading listings…
-                </div>
-              ) : propsError ? (
-                <p className="px-3 py-4 text-sm text-red-600">{propsError}</p>
-              ) : properties.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted">No listings found.</p>
-              ) : (
-                properties.map((p) => {
-                  const active = selected?.id === p.id
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setSelected(p)}
-                      className={cn(
-                        "flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 transition-colors",
-                        active ? "bg-primary/5" : "hover:bg-gray-50"
-                      )}
-                    >
-                      {p.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={absUpload(p.coverImage)} alt={p.title} className="h-10 w-12 shrink-0 rounded-md object-cover bg-muted/10" />
-                      ) : (
-                        <div className="flex h-10 w-12 shrink-0 items-center justify-center rounded-md bg-muted/10 text-muted">
-                          <BarChart3 size={15} />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">{p.title}</p>
-                        <p className="truncate text-xs text-muted">
-                          {p.city} · {p.isPublished ? "Published" : "Not published"}
-                        </p>
-                      </div>
-                      {active && <CheckCircle2 size={16} className="shrink-0 text-primary" />}
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="boost-budget" className="block text-xs font-medium text-muted mb-1">
-                Daily budget ({currency})
-              </label>
-              <input
-                id="boost-budget"
-                type="number"
-                min={1}
-                step="0.5"
-                value={dailyBudget}
-                onChange={(e) => setDailyBudget(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-              />
-            </div>
-            <div>
-              <label htmlFor="boost-days" className="block text-xs font-medium text-muted mb-1">
-                Duration (days)
-              </label>
-              <input
-                id="boost-days"
-                type="number"
-                min={1}
-                max={90}
-                value={durationDays}
-                onChange={(e) => setDurationDays(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-              />
-            </div>
-            <div>
-              <label htmlFor="boost-category" className="block text-xs font-medium text-muted mb-1">
-                Special ad category
-              </label>
-              <select
-                id="boost-category"
-                value={specialCategory}
-                onChange={(e) => setSpecialCategory(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-              >
-                {SPECIAL_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {selected && (
-            <p className="rounded-xl bg-primary/5 px-3 py-2.5 text-xs text-foreground">
-              Will boost <strong>{selected.title}</strong> at <strong>{money(Number(dailyBudget) || 0, currency)}/day</strong> for{" "}
-              <strong>{durationDays || "0"} day{Number(durationDays) === 1 ? "" : "s"}</strong>. The ad starts
-              immediately and targets Facebook and Instagram users in Kenya.
-            </p>
-          )}
-
-          {formError && (
-            <p className="flex items-center gap-1.5 text-xs text-red-600">
-              <AlertCircle size={13} /> {formError}
-            </p>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-border px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => { void submit() }}
-            disabled={submitting || !selected}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting && <Loader2 size={14} />}
-            {submitting ? "Starting…" : "Start boost"}
-          </button>
-        </div>
-      </div>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { absUpload } from "@/lib/img"
+import { money, compactNumber } from "@/lib/format"
 import {
   AlertCircle,
   BarChart3,
@@ -17,6 +18,12 @@ import {
   Trash2,
   TrendingUp,
 } from "@/components/ui/icons"
+import { SPECIAL_AD_CATEGORIES } from "@/lib/ads-constants"
+import { formatDate, postPlatformLabel, postPlatformMeta, sourceLabel, isoDaysAgo } from "@/lib/ads-utils"
+import { StatCard } from "@/components/shared/StatCard"
+import { Metric } from "@/components/shared/Metric"
+import { BoostModal } from "@/components/shared/BoostModal"
+import { ConfirmModal } from "@/components/shared/ConfirmModal"
 
 interface Snapshot {
   date: string
@@ -102,69 +109,11 @@ interface ClickReport {
   }>
 }
 
-function isoDaysAgo(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() - days)
-  return d.toISOString().slice(0, 10)
-}
-
-function sourceLabel(source: string): string {
-  return source
-    .split("_")
-    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
-    .join(" ")
-}
-
 const PLATFORM_TABS: { value: string; label: string }[] = [
   { value: "", label: "All platforms" },
   { value: "FACEBOOK", label: "Facebook" },
   { value: "INSTAGRAM", label: "Instagram" },
   { value: "TIKTOK", label: "TikTok" },
-]
-
-function compactNumber(value: number | null): string {
-  if (value == null) return "—"
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 10_000) return `${(value / 1_000).toFixed(1)}K`
-  return new Intl.NumberFormat("en-KE").format(Math.round(value))
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—"
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return "—"
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-}
-
-function platformMeta(platform: string): { label: string; className: string } {
-  const p = platform.toUpperCase()
-  if (p === "FACEBOOK") return { label: "Facebook", className: "border-blue-200 bg-blue-50 text-blue-700" }
-  if (p === "INSTAGRAM") return { label: "Instagram", className: "border-pink-200 bg-pink-50 text-pink-700" }
-  if (p === "TIKTOK") return { label: "TikTok", className: "border-slate-200 bg-slate-50 text-slate-700" }
-  return { label: p || "Unknown", className: "border-border bg-muted/10 text-muted" }
-}
-
-function money(value: number, currency: string): string {
-  const amount = Number.isFinite(value) ? value : 0
-  const cur = (currency || "KES").toUpperCase()
-  try {
-    return new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: cur,
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-    }).format(amount)
-  } catch {
-    return `${cur} ${amount.toFixed(2)}`
-  }
-}
-
-const BOOST_CATEGORIES = [
-  { value: "NONE", label: "None" },
-  { value: "HOUSING", label: "Housing" },
-  { value: "EMPLOYMENT", label: "Employment" },
-  { value: "CREDIT", label: "Credit" },
-  { value: "SOCIAL_ISSUES_ELECTIONS_POLITICS", label: "Social issues / politics" },
 ]
 
 interface BoostConfig {
@@ -565,8 +514,8 @@ export default function SocialInsightsPage() {
           ) : (
             <div className="space-y-3">
               {posts.map((post) => {
-                const pm = platformMeta(post.platform)
                 const title = post.property?.title || post.socialPost?.label || "Deleted listing"
+                const pm = postPlatformMeta(post.platform)
                 const cover = post.property?.coverImage || post.socialPost?.coverImage || null
                 const latest = post.latest
                 const open = openId === post.id
@@ -797,7 +746,7 @@ export default function SocialInsightsPage() {
                   onChange={(e) => setBoostCategory(e.target.value)}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
-                  {BOOST_CATEGORIES.map((c) => (
+                  {SPECIAL_AD_CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>
@@ -891,32 +840,6 @@ export default function SocialInsightsPage() {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function postPlatformLabel(platform: string): string {
-  const p = platform.toUpperCase()
-  if (p === "FACEBOOK") return "Facebook"
-  if (p === "INSTAGRAM") return "Instagram"
-  if (p === "TIKTOK") return "TikTok"
-  return p || "Post"
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 truncate text-lg font-bold text-foreground tabular-nums" title={value}>{value}</p>
-    </div>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[10px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="font-semibold text-foreground tabular-nums">{value}</p>
     </div>
   )
 }
