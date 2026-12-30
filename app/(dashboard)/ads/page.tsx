@@ -93,6 +93,7 @@ interface AdsOverview {
   campaigns: CampaignRow[]
   summary: AdsSummary
   jobs: BoostJob[]
+  limits?: { maxDailyBudgetCents: number; maxActiveDailyCents: number }
   error?: string
 }
 
@@ -299,6 +300,12 @@ export default function AdsManagerPage() {
           <p className="mt-1 text-sm text-muted">
             Boost listings and track Meta ad performance{data?.account ? ` · ${data.account.name}` : ""}
           </p>
+          {data?.limits && (
+            <p className="mt-1 text-xs text-muted">
+              Spend cap: up to {money(data.limits.maxDailyBudgetCents / 100, data.account?.currency || "KES")}/day per boost,
+              and {money(data.limits.maxActiveDailyCents / 100, data.account?.currency || "KES")}/day across all live and queued boosts.
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <select

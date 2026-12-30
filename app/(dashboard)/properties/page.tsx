@@ -373,7 +373,34 @@ export default function PropertiesPage() {
         // health banner is optional
       }
     })()
+    // Show the result of a connect flow that came back from Facebook/TikTok.
+    const params = new URLSearchParams(window.location.search)
+    const meta = params.get("meta")
+    const tiktok = params.get("tiktok")
+    if (meta) {
+      setMetaResult(meta === "connected"
+        ? { ok: true, message: "Facebook Page connected. Facebook and Instagram posting are ready." }
+        : { ok: false, message: `Facebook connection failed: ${params.get("reason") || meta}` })
+    }
+    if (tiktok) {
+      setMetaResult(tiktok === "connected"
+        ? { ok: true, message: "TikTok connected." }
+        : { ok: false, message: `TikTok connection failed: ${params.get("reason") || tiktok}` })
+    }
   }, [])
+
+  async function connectSocial(path: string) {
+    try {
+      const { data, error } = await api.post<{ url?: string }>(path, {})
+      if (data?.url) {
+        window.location.href = data.url
+        return
+      }
+      setMetaResult({ ok: false, message: error || "Could not start the connection." })
+    } catch (e) {
+      setMetaResult({ ok: false, message: e instanceof Error ? e.message : "Could not start the connection." })
+    }
+  }
 
   // Poll the share queue while this batch has jobs that are not finished.
   useEffect(() => {
@@ -611,6 +638,28 @@ export default function PropertiesPage() {
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{metaHealth.warning || "Facebook/Instagram posting has a connection problem."}</span>
+        </div>
+      )}
+
+      {metaHealth && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>Social connections:</span>
+          <button
+            type="button"
+            onClick={() => { void connectSocial("/api/admin/social/meta/connect") }}
+            className="rounded-lg border border-border bg-card px-2.5 py-1.5 font-medium text-foreground hover:bg-gray-50 transition-colors"
+          >
+            Reconnect Facebook / Instagram
+          </button>
+          {!metaHealth.tiktokConnected && (
+            <button
+              type="button"
+              onClick={() => { void connectSocial("/api/admin/tiktok/connect") }}
+              className="rounded-lg border border-border bg-card px-2.5 py-1.5 font-medium text-foreground hover:bg-gray-50 transition-colors"
+            >
+              Connect TikTok
+            </button>
+          )}
         </div>
       )}
 

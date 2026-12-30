@@ -67,9 +67,50 @@ interface InsightsOverview {
     ok: number
     failed: number
   } | null
+  range?: { from: string; to: string }
+  daily?: Array<{ date: string } & Totals>
   summary: Totals
   byPlatform: Record<string, Totals>
   posts: SocialPost[]
+}
+
+interface ClickDay {
+  date: string
+  PHONE: number
+  WHATSAPP: number
+  EMAIL: number
+  CONTACT: number
+  DETAIL: number
+}
+
+interface ClickReport {
+  from: string
+  to: string
+  total: number
+  byType: Record<string, number>
+  byDay: ClickDay[]
+  bySource: Array<{ source: string; count: number }>
+  listings: Array<{
+    targetType: string
+    targetId: string
+    title: string
+    total: number
+    phone: number
+    whatsapp: number
+  }>
+}
+
+function isoDaysAgo(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return d.toISOString().slice(0, 10)
+}
+
+function sourceLabel(source: string): string {
+  return source
+    .split("_")
+    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+    .join(" ")
 }
 
 const PLATFORM_TABS: { value: string; label: string }[] = [
@@ -103,7 +144,10 @@ function platformMeta(platform: string): { label: string; className: string } {
 
 export default function SocialInsightsPage() {
   const [platform, setPlatform] = useState("")
+  const [from, setFrom] = useState(() => isoDaysAgo(29))
+  const [to, setTo] = useState(() => isoDaysAgo(0))
   const [data, setData] = useState<InsightsOverview | null>(null)
+  const [clicks, setClicks] = useState<ClickReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
@@ -114,15 +158,20 @@ export default function SocialInsightsPage() {
     if (!silent) setLoading(true)
     setError("")
     try {
-      const { data: result, error: err } = await api.get<InsightsOverview>("/api/admin/social-insights")
+      const query = `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+      const [{ data: result, error: err }, clickRes] = await Promise.all([
+        api.get<InsightsOverview>(`/api/admin/social-insights${query}`),
+        api.get<ClickReport>(`/api/admin/social-insights/clicks${query}`),
+      ])
       if (err || !result) throw new Error(err || "No data")
       setData(result)
+      if (clickRes.data) setClicks(clickRes.data)
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load social insights.")
     } finally {
       if (!silent) setLoading(false)
     }
-  }, [])
+  }, [from, to])
 
   useEffect(() => {
     void (async () => { await fetchOverview() })()
@@ -166,7 +215,27 @@ export default function SocialInsightsPage() {
             Likes, comments, shares, saves and reach for each Facebook, Instagram and TikTok post. Saved once a day.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs text-muted">
+            From
+            <input
+              type="date"
+              value={from}
+              max={to}
+              onChange={(e) => setFrom(e.target.value)}
+              className="ml-1 rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground"
+            />
+          </label>
+          <label className="text-xs text-muted">
+            To
+            <input
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => setTo(e.target.value)}
+              className="ml-1 rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground"
+            />
+          </label>
           <button
             type="button"
             onClick={() => { void fetchOverview() }}
@@ -257,6 +326,125 @@ export default function SocialInsightsPage() {
               </button>
             ))}
           </div>
+
+          {clicks && (
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground">Contact button clicks</p>
+                <span className="text-xs text-muted">
+                  {formatDate(clicks.from)} – {formatDate(clicks.to)} · one person counts once per listing per button per day
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatCard label="All clicks" value={compactNumber(clicks.total)} />
+                <StatCard label="Call" value={compactNumber(clicks.byType.PHONE ?? 0)} />
+                <StatCard label="WhatsApp" value={compactNumber(clicks.byType.WHATSAPP ?? 0)} />
+                <StatCard label="Email" value={compactNumber(clicks.byType.EMAIL ?? 0)} />
+              </div>
+
+              {clicks.bySource.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted">Source:</span>
+                  {clicks.bySource.map((s) => (
+                    <span key={s.source} className="rounded-full border border-border bg-muted/5 px-2 py-0.5 text-[11px] text-foreground">
+                      {sourceLabel(s.source)}: {s.count}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {clicks.listings.length > 0 && (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[520px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted">
+                        <th className="py-2 pr-3 font-medium">Listing</th>
+                        <th className="py-2 pr-3 font-medium">Type</th>
+                        <th className="py-2 pr-3 font-medium">Call</th>
+                        <th className="py-2 pr-3 font-medium">WhatsApp</th>
+                        <th className="py-2 pr-3 font-medium">All clicks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {clicks.listings.slice(0, 10).map((row) => (
+                        <tr key={`${row.targetType}:${row.targetId}`} className="border-b border-border/60 last:border-b-0">
+                          <td className="py-2 pr-3 text-foreground">{row.title}</td>
+                          <td className="py-2 pr-3 text-muted">{row.targetType === "SERVICE" ? "Service" : "Property"}</td>
+                          <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(row.phone)}</td>
+                          <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(row.whatsapp)}</td>
+                          <td className="py-2 pr-3 tabular-nums font-semibold text-foreground">{compactNumber(row.total)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {clicks.byDay.length > 0 && (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs font-medium text-muted">Clicks per day</summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted">
+                          <th className="py-2 pr-3 font-medium">Date</th>
+                          <th className="py-2 pr-3 font-medium">Call</th>
+                          <th className="py-2 pr-3 font-medium">WhatsApp</th>
+                          <th className="py-2 pr-3 font-medium">Email</th>
+                          <th className="py-2 pr-3 font-medium">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...clicks.byDay].reverse().map((row) => (
+                          <tr key={row.date} className="border-b border-border/60 last:border-b-0">
+                            <td className="py-2 pr-3 text-foreground">{formatDate(row.date)}</td>
+                            <td className="py-2 pr-3 tabular-nums text-foreground">{row.PHONE}</td>
+                            <td className="py-2 pr-3 tabular-nums text-foreground">{row.WHATSAPP}</td>
+                            <td className="py-2 pr-3 tabular-nums text-foreground">{row.EMAIL}</td>
+                            <td className="py-2 pr-3 tabular-nums font-semibold text-foreground">{row.PHONE + row.WHATSAPP + row.EMAIL + row.CONTACT + row.DETAIL}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+
+          {data.daily && data.daily.length > 0 && (
+            <details className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <summary className="cursor-pointer text-sm font-semibold text-foreground">Post stats per day</summary>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted">
+                      <th className="py-2 pr-3 font-medium">Date</th>
+                      <th className="py-2 pr-3 font-medium">Live posts</th>
+                      <th className="py-2 pr-3 font-medium">Likes</th>
+                      <th className="py-2 pr-3 font-medium">Comments</th>
+                      <th className="py-2 pr-3 font-medium">Shares</th>
+                      <th className="py-2 pr-3 font-medium">Saves</th>
+                      <th className="py-2 pr-3 font-medium">Reach</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...data.daily].reverse().map((d) => (
+                      <tr key={d.date} className="border-b border-border/60 last:border-b-0">
+                        <td className="py-2 pr-3 text-foreground">{formatDate(d.date)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{d.posts}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(d.likes)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(d.comments)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(d.shares)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(d.saves)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-foreground">{compactNumber(d.reach)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
 
           {posts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
