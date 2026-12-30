@@ -8,7 +8,7 @@
  * No workbox / next-pwa. Same-origin only.
  */
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const STATIC_CACHE = `apl-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `apl-runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
