@@ -577,13 +577,13 @@ export default function SettingsPage() {
               value={form.aiDraftModel}
               onChange={(e) => updateField("aiDraftModel", e.target.value)}
               disabled={!canWrite}
-              placeholder="Use AI_DRAFT_MODEL from the server (for example meta/llama-3.1-8b-instruct)"
+              placeholder="Use AI_DRAFT_MODEL from the server (for example qwen/qwen4-35b-a3b)"
               className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             />
             <datalist id="aiDraftModelOptions">
-              <option value="meta/llama-3.1-8b-instruct" />
-              <option value="meta/llama-3.3-70b-instruct" />
-              <option value="nvidia/llama-3.1-nemotron-70b-instruct" />
+              <option value="qwen/qwen4-35b-a3b" />
+              <option value="nvidia/nemotron-3.5-lightning-30b-a3b" />
+              <option value="google/gemma-3-12b-it" />
             </datalist>
             <p className="mt-1 text-xs text-muted">
               Used for the AI draft button in Social Posts and the share box. Copy the exact model ID from your AI provider (for example build.nvidia.com for NVIDIA). Leave empty to use AI_DRAFT_MODEL from the server. The API key always stays in the server .env.
