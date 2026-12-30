@@ -268,6 +268,17 @@ export function AdminDataGrid<T>({
     (c) => columnVisibility[c.id as string] !== false
   )
 
+  // TanStack v8 exposes contexts on Header objects (`header.getContext()`), not
+  // on Column. Function-valued headers (e.g. the select-all checkbox) read
+  // `table` from this context, so build a real one per column id — passing `{}`
+  // left `table` undefined and crashed the render.
+  const headerContextById: Record<string, any> = {}
+  for (const headerGroup of table.getHeaderGroups()) {
+    for (const header of headerGroup.headers) {
+      headerContextById[header.column.id] = header.getContext()
+    }
+  }
+
   return (
     <Card className={cn("overflow-x-auto", className)}>
       <CardHeader className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-3">
@@ -408,8 +419,7 @@ export function AdminDataGrid<T>({
                       ) : (
                         flexRender(
                           Header,
-                          table.getColumn(col.id as string)?.getContext?.() ??
-                            {}
+                          headerContextById[col.id as string] ?? {}
                         )
                       )}
                     </th>
@@ -434,6 +444,13 @@ export function AdminDataGrid<T>({
                 table.getRowModel().rows.map((row: any) => {
                   const rowAny = row.original as any
                   const isSelected = selectedIds.includes(rowAny.id)
+                  // Same as headers: cell renderers read `row`/`getValue` from the
+                  // Cell context (`cell.getContext()`), not Row. Passing `{}`
+                  // left `row` undefined and crashed on `row.original`.
+                  const cellContextById: Record<string, any> = {}
+                  for (const cell of row.getVisibleCells()) {
+                    cellContextById[cell.column.id] = cell.getContext()
+                  }
                   return (
                     <tr
                       key={row.id}
@@ -502,7 +519,10 @@ export function AdminDataGrid<T>({
                             onClick={(ev) => ev.stopPropagation()}
                           >
                             {Cell
-                              ? flexRender(Cell, row.getContext?.() ?? {})
+                              ? flexRender(
+                                  Cell,
+                                  cellContextById[col.id as string] ?? { row, table }
+                                )
                               : col.accessorKey
                               ? String(
                                   rowAny[
