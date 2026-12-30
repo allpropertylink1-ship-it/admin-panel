@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Loader2,
   RefreshCw,
+  Trash2,
   TrendingUp,
 } from "@/components/ui/icons"
 
@@ -192,6 +193,9 @@ export default function SocialInsightsPage() {
   const [boostCategory, setBoostCategory] = useState("NONE")
   const [boostSubmitting, setBoostSubmitting] = useState(false)
   const [boostError, setBoostError] = useState("")
+  const [removePost, setRemovePost] = useState<SocialPost | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
+  const [removeError, setRemoveError] = useState("")
 
   const fetchOverview = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -281,6 +285,25 @@ export default function SocialInsightsPage() {
       setBoostError(e instanceof Error ? e.message : "Boost failed")
     } finally {
       setBoostSubmitting(false)
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removePost) return
+    setRemoveBusy(true)
+    setRemoveError("")
+    try {
+      const { data: result, error: err } = await api.delete<{ success?: boolean; message?: string }>(
+        `/api/admin/social/meta-posts/${removePost.id}`
+      )
+      if (err || !result) throw new Error(err || "Could not remove the post")
+      setMessage({ type: "success", text: result.message || "Post removed." })
+      setRemovePost(null)
+      await fetchOverview(true)
+    } catch (e: unknown) {
+      setRemoveError(e instanceof Error ? e.message : "Could not remove the post")
+    } finally {
+      setRemoveBusy(false)
     }
   }
 
@@ -616,6 +639,16 @@ export default function SocialInsightsPage() {
                             Boost post
                           </button>
                         )}
+                        {!post.removed && (
+                          <button
+                            type="button"
+                            onClick={() => { setRemovePost(post); setRemoveError(""); setMessage(null) }}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+                          >
+                            <Trash2 size={12} />
+                            Remove
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setOpenId(open ? null : post.id)}
@@ -800,6 +833,59 @@ export default function SocialInsightsPage() {
               >
                 {boostSubmitting && <Loader2 size={14} className="animate-spin" />}
                 {boostSubmitting ? "Starting…" : "Start boost"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {removePost && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => { if (!removeBusy) setRemovePost(null) }}>
+          <div
+            className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 size={16} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-foreground">Remove this post?</h2>
+                <p className="mt-1 line-clamp-2 text-sm text-muted">
+                  {(removePost.property?.title || removePost.socialPost?.label || "Social post").trim()}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {postPlatformLabel(removePost.platform)} · Posted {formatDate(removePost.createdAt)}
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              This deletes the post from {postPlatformLabel(removePost.platform)} itself. It can no longer be seen or
+              boosted. This cannot be undone.
+            </p>
+            {removeError && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-red-600">
+                <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                <span className="break-words">{removeError}</span>
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setRemovePost(null)}
+                disabled={removeBusy}
+                className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => { void confirmRemove() }}
+                disabled={removeBusy}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {removeBusy && <Loader2 size={14} className="animate-spin" />}
+                {removeBusy ? "Removing…" : "Remove post"}
               </button>
             </div>
           </div>
