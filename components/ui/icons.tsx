@@ -5,6 +5,7 @@ import {
   IconAdjustmentsHorizontal,
   IconAlertCircle,
   IconArchive,
+  IconArchiveRestore,
   IconArrowDown,
   IconArrowLeft,
   IconArrowRight,
@@ -16,6 +17,9 @@ import {
   IconBed,
   IconBell,
   IconBriefcase,
+  IconBrandFacebook,
+  IconBrandInstagram,
+  IconBrandTiktok,
   IconBuilding,
   IconBuildings,
   IconCalendar,
@@ -38,6 +42,7 @@ import {
   IconCreditCard,
   IconCurrencyDollar,
   IconDeviceFloppy,
+  IconDotsVertical,
   IconDownload,
   IconExternalLink,
   IconEye,
@@ -110,6 +115,11 @@ const base = (TablerIcon: TablerIcon, name: string) => {
 
 export const AlertCircle = base(IconAlertCircle, "AlertCircle");
 export const Archive = base(IconArchive, "Archive");
+export const ArchiveRestore = base(IconArchiveRestore, "ArchiveRestore");
+export const Facebook = base(IconBrandFacebook, "Facebook");
+export const Instagram = base(IconBrandInstagram, "Instagram");
+export const TikTok = base(IconBrandTiktok, "TikTok");
+export const MoreVertical = base(IconDotsVertical, "MoreVertical");
 export const ArrowLeft = base(IconArrowLeft, "ArrowLeft");
 export const ArrowRight = base(IconArrowRight, "ArrowRight");
 export const Banknote = base(IconCashBanknote, "Banknote");

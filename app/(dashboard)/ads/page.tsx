@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { absUpload } from "@/lib/img"
 import { money, compactNumber } from "@/lib/format"
 import {
+  Activity,
   AlertCircle,
   BarChart3,
   CheckCircle2,
@@ -13,10 +14,13 @@ import {
   ChevronUp,
   Clock,
   ExternalLink,
+  Eye,
   Loader2,
   Plus,
   RefreshCw,
   TrendingUp,
+  Users,
+  Wallet,
 } from "@/components/ui/icons"
 
 import { DATE_PRESETS } from "@/lib/ads-constants"
@@ -201,14 +205,8 @@ export default function AdsManagerPage() {
     }
   }
 
-  async function toggleDetail(c: CampaignRow) {
-    if (detailId === c.id) {
-      setDetailId(null)
-      return
-    }
-    setDetailId(c.id)
+  async function loadSeries(c: CampaignRow) {
     setSeriesError("")
-    if (series[c.id]) return
     setSeriesLoading(c.id)
     try {
       const { data: result, error: err } = await api.get<{ series: DailyPoint[] }>(
@@ -221,6 +219,17 @@ export default function AdsManagerPage() {
     } finally {
       setSeriesLoading(null)
     }
+  }
+
+  async function toggleDetail(c: CampaignRow) {
+    if (detailId === c.id) {
+      setDetailId(null)
+      return
+    }
+    setDetailId(c.id)
+    setSeriesError("")
+    if (series[c.id]) return
+    await loadSeries(c)
   }
 
   async function dismissJob(job: BoostJob) {
@@ -245,8 +254,8 @@ export default function AdsManagerPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
             <TrendingUp size={22} className="text-primary" />
             Ads Manager
           </h1>
@@ -260,10 +269,15 @@ export default function AdsManagerPage() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={datePreset}
-            onChange={(e) => setDatePreset(e.target.value)}
+            onChange={(e) => {
+              // The cached performance series belongs to the previous date range.
+              setDatePreset(e.target.value)
+              setSeries({})
+              setDetailId(null)
+            }}
             className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
             aria-label="Date range"
           >
@@ -274,9 +288,10 @@ export default function AdsManagerPage() {
           <button
             type="button"
             onClick={() => { void fetchOverview() }}
-            className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-gray-50 transition-all"
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-gray-50 transition-all disabled:opacity-50"
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={15} className={loading ? "animate-spin" : undefined} />
             Refresh
           </button>
           <button
@@ -301,8 +316,8 @@ export default function AdsManagerPage() {
           )}
         >
           {message.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-          <span>{message.text}</span>
-          <button onClick={() => setMessage(null)} className="ml-auto text-xs font-medium underline">Dismiss</button>
+          <span className="min-w-0 flex-1 break-words">{message.text}</span>
+          <button onClick={() => setMessage(null)} className="ml-auto shrink-0 text-xs font-medium underline">Dismiss</button>
         </div>
       )}
 
@@ -345,18 +360,22 @@ export default function AdsManagerPage() {
         <>
           {/* Summary cards */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatCard label="Active ads" value={`${summary?.activeCampaigns ?? 0} / ${summary?.totalCampaigns ?? 0}`} />
-            <StatCard label="Spend" value={money(summary?.spend ?? 0, currency)} />
-            <StatCard label="Impressions" value={compactNumber(summary?.impressions ?? 0)} />
-            <StatCard label="Reach" value={compactNumber(summary?.reach ?? 0)} />
-            <StatCard label="Clicks" value={compactNumber(summary?.clicks ?? 0)} />
-            <StatCard label="CTR / CPC" value={`${(summary?.ctr ?? 0).toFixed(2)}% · ${money(summary?.cpc ?? 0, currency)}`} />
+            <StatCard label="Active ads" value={`${summary?.activeCampaigns ?? 0} / ${summary?.totalCampaigns ?? 0}`} icon={<TrendingUp size={15} />} />
+            <StatCard label="Spend" value={money(summary?.spend ?? 0, currency)} icon={<Wallet size={15} />} />
+            <StatCard label="Impressions" value={compactNumber(summary?.impressions ?? 0)} icon={<Eye size={15} />} />
+            <StatCard label="Reach" value={compactNumber(summary?.reach ?? 0)} icon={<Users size={15} />} />
+            <StatCard label="Clicks" value={compactNumber(summary?.clicks ?? 0)} icon={<Activity size={15} />} />
+            <StatCard
+              label="CTR / CPC"
+              value={`${(summary?.ctr ?? 0).toFixed(2)}% · ${money(summary?.cpc ?? 0, currency)}`}
+              icon={<BarChart3 size={15} />}
+            />
           </div>
 
           {/* Boost jobs */}
           {data.jobs && data.jobs.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted flex items-center gap-1.5">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                 <Clock size={13} />
                 Recent boost requests
               </p>
@@ -400,6 +419,15 @@ export default function AdsManagerPage() {
               <BarChart3 size={36} className="mx-auto mb-3 text-muted/40" />
               <p className="text-sm font-medium text-foreground">No boosted listings yet</p>
               <p className="mt-1 text-sm text-muted">Click “Boost a listing” to create your first Meta ad.</p>
+              <button
+                type="button"
+                onClick={() => setShowBoost(true)}
+                disabled={!data?.configured}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover transition-all disabled:opacity-50"
+              >
+                <Plus size={16} />
+                Boost a listing
+              </button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -410,6 +438,7 @@ export default function AdsManagerPage() {
                 const open = detailId === c.id
                 const points = series[c.id] || []
                 const maxSpend = Math.max(...points.map((p) => p.spend), 0.01)
+                const totalSpend = points.reduce((s, p) => s + p.spend, 0)
                 const siteUrl = c.property
                   ? `${process.env.NEXT_PUBLIC_SITE_URL || "https://allpropertylink.com"}/properties/${encodeURIComponent((c.property.city || "kenya").toLowerCase())}/${c.property.slug}`
                   : null
@@ -430,7 +459,7 @@ export default function AdsManagerPage() {
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-foreground">{title}</p>
+                          <p className="truncate text-sm font-semibold text-foreground" title={title}>{title}</p>
                           <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", st.className)}>
                             {st.label}
                           </span>
@@ -452,55 +481,56 @@ export default function AdsManagerPage() {
                           />
                         </div>
                       </div>
-                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-col sm:items-stretch">
-                        <button
-                          type="button"
-                          onClick={() => { void toggleStatus(c) }}
-                          disabled={actionId === c.id}
-                          className={cn(
-                            "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
-                            running
-                              ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                              : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          )}
-                        >
-                          {actionId === c.id && <Loader2 size={13} />}
-                          {running ? "Pause" : "Resume"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBudgetEditId(budgetEditId === c.id ? null : c.id)
-                            setBudgetInput(c.dailyBudget != null ? String(c.dailyBudget / 100) : "5")
-                          }}
-                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          Budget
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { void toggleDetail(c) }}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                        >
-                          {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                          Performance
-                        </button>
-                        {siteUrl && (
-                          <a
-                            href={siteUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
-                          >
-                            <ExternalLink size={12} />
-                            Listing
-                          </a>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => { void toggleStatus(c) }}
+                        disabled={actionId === c.id}
+                        className={cn(
+                          "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
+                          running
+                            ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                         )}
-                      </div>
+                      >
+                        {actionId === c.id && <Loader2 size={13} />}
+                        {running ? "Pause" : "Resume"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBudgetEditId(budgetEditId === c.id ? null : c.id)
+                          setBudgetInput(c.dailyBudget != null ? String(c.dailyBudget / 100) : "5")
+                        }}
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+                      >
+                        {budgetEditId === c.id ? "Close budget" : "Edit budget"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { void toggleDetail(c) }}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
+                      >
+                        {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        {open ? "Hide performance" : "Performance"}
+                      </button>
+                      {siteUrl && (
+                        <a
+                          href={siteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
+                        >
+                          <ExternalLink size={12} />
+                          Open listing
+                        </a>
+                      )}
                     </div>
 
                     {budgetEditId === c.id && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-3">
                         <label className="text-xs font-medium text-muted" htmlFor={`budget-${c.id}`}>
                           New daily budget ({currency})
                         </label>
@@ -520,7 +550,7 @@ export default function AdsManagerPage() {
                           className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-50"
                         >
                           {actionId === c.id && <Loader2 size={12} />}
-                          Save
+                          Save budget
                         </button>
                         <button
                           type="button"
@@ -542,30 +572,46 @@ export default function AdsManagerPage() {
                             <Loader2 size={15} className="animate-spin" /> Loading performance…
                           </div>
                         ) : seriesError && points.length === 0 ? (
-                          <p className="text-sm text-red-600">{seriesError}</p>
+                          <div className="flex items-center gap-2 text-sm text-red-600">
+                            <AlertCircle size={14} />
+                            <span>{seriesError}</span>
+                            <button
+                              type="button"
+                              onClick={() => { void loadSeries(c) }}
+                              className="ml-2 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium hover:bg-red-50"
+                            >
+                              Retry
+                            </button>
+                          </div>
                         ) : points.length === 0 ? (
                           <p className="text-sm text-muted">No performance data for this period yet.</p>
                         ) : (
                           <div>
-                            <div className="flex h-36 items-end gap-1.5">
-                              {points.map((p) => {
-                                const h = Math.max(4, Math.round((p.spend / maxSpend) * 100))
-                                return (
-                                  <div key={p.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                                    <div
-                                      className="w-full max-w-10 rounded-t-md bg-primary/70 transition-colors hover:bg-primary"
-                                      style={{ height: `${h}%` }}
-                                      title={`${p.date}: ${money(p.spend, currency)} · ${p.clicks} clicks · ${p.impressions} impressions`}
-                                    />
-                                    <span className="w-full truncate text-center text-[10px] text-muted">
-                                      {p.date ? p.date.slice(5) : ""}
-                                    </span>
-                                  </div>
-                                )
-                              })}
+                            <div className="rounded-lg border border-border/70 bg-background p-3">
+                              <div className="mb-2 flex items-center justify-between text-[11px] text-muted">
+                                <span>Spend per day</span>
+                                <span>Peak {money(maxSpend, currency)}</span>
+                              </div>
+                              <div className="flex h-36 items-end gap-1.5" role="img" aria-label="Daily spend bar chart">
+                                {points.map((p) => {
+                                  const h = Math.max(4, Math.round((p.spend / maxSpend) * 100))
+                                  return (
+                                    <div key={p.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                                      <div
+                                        className="w-full max-w-10 rounded-t-md bg-primary/70 transition-colors hover:bg-primary"
+                                        style={{ height: `${h}%` }}
+                                        title={`${p.date}: ${money(p.spend, currency)} · ${p.clicks} clicks · ${p.impressions} impressions`}
+                                      />
+                                      <span className="w-full truncate text-center text-[10px] text-muted">
+                                        {p.date ? p.date.slice(5) : ""}
+                                      </span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
-                              <Metric label="Total spend" value={money(points.reduce((s, p) => s + p.spend, 0), currency)} />
+                              <Metric label="Total spend" value={money(totalSpend, currency)} />
                               <Metric label="Total clicks" value={compactNumber(points.reduce((s, p) => s + p.clicks, 0))} />
                               <Metric label="Total impressions" value={compactNumber(points.reduce((s, p) => s + p.impressions, 0))} />
                               <Metric label="Avg. CTR" value={`${(points.reduce((s, p) => s + p.ctr, 0) / points.length).toFixed(2)}%`} />
