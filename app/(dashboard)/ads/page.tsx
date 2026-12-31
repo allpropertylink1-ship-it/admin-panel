@@ -16,18 +16,27 @@ import {
   ExternalLink,
   Eye,
   Loader2,
+  MoreVertical,
   Plus,
   RefreshCw,
   TrendingUp,
   Users,
   Wallet,
 } from "@/components/ui/icons"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 import { DATE_PRESETS } from "@/lib/ads-constants"
 import { formatDate, campaignStatusMeta, boostJobStatusMeta } from "@/lib/ads-utils"
 import { StatCard } from "@/components/shared/StatCard"
 import { Metric } from "@/components/shared/Metric"
 import { BoostModal } from "@/components/shared/BoostModal"
+import { PlatformBadge } from "@/components/shared/PlatformBadge"
 
 
 interface CampaignInsights {
@@ -133,6 +142,7 @@ export default function AdsManagerPage() {
   const [seriesLoading, setSeriesLoading] = useState<string | null>(null)
   const [seriesError, setSeriesError] = useState("")
   const [dismissingJobId, setDismissingJobId] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused" | "other">("all")
 
   const fetchOverview = useCallback(
     async (silent = false) => {
@@ -167,6 +177,20 @@ export default function AdsManagerPage() {
   const currency = data?.account?.currency || "KES"
   const adsPermissionProblem = /ads_management|ads_read|\(#200\)/i.test(error)
   const summary = data?.summary
+  const allCampaigns = data?.campaigns || []
+  const activeCampaigns = allCampaigns.filter((c) => c.effectiveStatus === "ACTIVE")
+  const pausedCampaigns = allCampaigns.filter((c) => c.effectiveStatus.toUpperCase().includes("PAUSED"))
+  const otherCampaigns = allCampaigns.filter(
+    (c) => c.effectiveStatus !== "ACTIVE" && !c.effectiveStatus.toUpperCase().includes("PAUSED")
+  )
+  const shownCampaigns =
+    statusFilter === "active"
+      ? activeCampaigns
+      : statusFilter === "paused"
+        ? pausedCampaigns
+        : statusFilter === "other"
+          ? otherCampaigns
+          : allCampaigns
 
   async function toggleStatus(c: CampaignRow) {
     const running = c.effectiveStatus === "ACTIVE"
@@ -359,7 +383,7 @@ export default function AdsManagerPage() {
       ) : (
         <>
           {/* Summary cards */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
             <StatCard label="Active ads" value={`${summary?.activeCampaigns ?? 0} / ${summary?.totalCampaigns ?? 0}`} icon={<TrendingUp size={15} />} />
             <StatCard label="Spend" value={money(summary?.spend ?? 0, currency)} icon={<Wallet size={15} />} />
             <StatCard label="Impressions" value={compactNumber(summary?.impressions ?? 0)} icon={<Eye size={15} />} />
@@ -374,47 +398,84 @@ export default function AdsManagerPage() {
 
           {/* Boost jobs */}
           {data.jobs && data.jobs.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-4">
+            <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                 <Clock size={13} />
                 Recent boost requests
               </p>
-              <div className="space-y-2">
-                {data.jobs.map((job) => (
-                  <div key={job.id} className="flex flex-wrap items-start gap-2 text-sm">
-                    <span className="font-medium text-foreground">{job.propertyTitle}</span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                        boostJobStatusMeta(job.status).className
+              <div className="space-y-1.5 sm:space-y-2">
+                {data.jobs.map((job) => {
+                  const bst = boostJobStatusMeta(job.status)
+                  const finished = job.status !== "queued" && job.status !== "creating"
+                  return (
+                    <div key={job.id} className="flex items-start gap-2.5 rounded-lg border border-border/70 p-2.5 sm:p-3">
+                      {job.postPlatform ? (
+                        <PlatformBadge platform={job.postPlatform} className="mt-0.5 ring-0" />
+                      ) : (
+                        <span className={cn("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold", bst.className)}>
+                          {(job.propertyTitle || "?").slice(0, 1).toUpperCase()}
+                        </span>
                       )}
-                    >
-                      {boostJobStatusMeta(job.status).label}
-                    </span>
-                    {(job.error || job.message) && (
-                      <span className={cn("text-xs break-words", job.status === "failed" ? "text-red-600" : "text-muted")}>
-                        {job.status === "failed" ? job.error || job.message : job.message}
-                      </span>
-                    )}
-                    {job.status !== "queued" && job.status !== "creating" && (
-                      <button
-                        type="button"
-                        onClick={() => { void dismissJob(job) }}
-                        disabled={dismissingJobId === job.id}
-                        className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-muted hover:text-foreground hover:bg-gray-50 transition-colors disabled:opacity-50"
-                      >
-                        {dismissingJobId === job.id && <Loader2 size={11} />}
-                        Dismiss
-                      </button>
-                    )}
-                  </div>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">{job.propertyTitle}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted">
+                          {job.postPlatform
+                            ? `${job.postPlatform === "FACEBOOK" ? "Facebook" : job.postPlatform === "INSTAGRAM" ? "Instagram" : "TikTok"} post`
+                            : "Listing"}{" "}
+                          · {formatDate(job.createdAt)} · {bst.label}
+                        </p>
+                        {(job.error || job.message) && (
+                          <p className={cn("mt-0.5 line-clamp-2 break-words text-[11px]", job.status === "failed" ? "text-red-600" : "text-muted")} title={job.status === "failed" ? job.error || job.message : job.message}>
+                            {job.status === "failed" ? job.error || job.message : job.message}
+                          </p>
+                        )}
+                      </div>
+                      {finished && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="-mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-gray-100 hover:text-foreground"
+                              aria-label={`Actions for boost request ${job.propertyTitle}`}
+                            >
+                              {dismissingJobId === job.id ? <Loader2 size={14} /> : <MoreVertical size={16} />}
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-44">
+                            <DropdownMenuItem
+                              disabled={dismissingJobId === job.id}
+                              onSelect={() => { void dismissJob(job) }}
+                            >
+                              Dismiss request
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )}
 
           {/* Campaigns */}
-          {data.campaigns.length === 0 ? (
+          {allCampaigns.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-foreground">Campaigns ({shownCampaigns.length})</p>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "paused" | "other")}
+                aria-label="Filter campaigns by status"
+                className="ml-auto rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-foreground"
+              >
+                <option value="all">All ({allCampaigns.length})</option>
+                <option value="active">Active ({activeCampaigns.length})</option>
+                <option value="paused">Paused ({pausedCampaigns.length})</option>
+                <option value="other">Other ({otherCampaigns.length})</option>
+              </select>
+            </div>
+          )}
+          {allCampaigns.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
               <BarChart3 size={36} className="mx-auto mb-3 text-muted/40" />
               <p className="text-sm font-medium text-foreground">No boosted listings yet</p>
@@ -429,9 +490,20 @@ export default function AdsManagerPage() {
                 Boost a listing
               </button>
             </div>
+          ) : shownCampaigns.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
+              <p className="text-sm font-medium text-foreground">No campaigns match this filter</p>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50"
+              >
+                Show all campaigns
+              </button>
+            </div>
           ) : (
-            <div className="space-y-3">
-              {data.campaigns.map((c) => {
+            <div className="space-y-2 sm:space-y-3">
+              {shownCampaigns.map((c) => {
                 const st = campaignStatusMeta(c.effectiveStatus)
                 const running = c.effectiveStatus === "ACTIVE"
                 const title = c.property?.title || c.name
@@ -444,93 +516,125 @@ export default function AdsManagerPage() {
                   : null
                 return (
                   <div key={c.id} className="rounded-xl border border-border bg-card shadow-sm">
-                    <div className="flex flex-wrap items-start gap-3 p-4">
-                      {c.property?.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={absUpload(c.property.coverImage)}
-                          alt={title}
-                          className="h-16 w-20 shrink-0 rounded-lg object-cover bg-muted/10"
-                        />
-                      ) : (
-                        <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg bg-muted/10 text-muted">
-                          <BarChart3 size={20} />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-foreground" title={title}>{title}</p>
-                          <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", st.className)}>
-                            {st.label}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-muted">
-                          {c.property ? `${c.property.city} · ` : ""}
-                          Started {formatDate(c.startTime || c.createdTime)}
-                          {c.dailyBudget != null ? ` · ${money(c.dailyBudget / 100, currency)}/day` : ""}
-                          {c.stopTime ? ` · ends ${formatDate(c.stopTime)}` : ""}
-                        </p>
-                        <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-5">
-                          <Metric label="Spend" value={money(c.insights.spend, currency)} />
-                          <Metric label="Impressions" value={compactNumber(c.insights.impressions)} />
-                          <Metric label="Reach" value={compactNumber(c.insights.reach)} />
-                          <Metric label="Clicks" value={compactNumber(c.insights.clicks)} />
-                          <Metric
-                            label="CTR · CPC"
-                            value={`${c.insights.ctr.toFixed(2)}% · ${money(c.insights.cpc, currency)}`}
+                    <div className="flex items-start gap-2.5 p-3 sm:gap-3 sm:p-4">
+                      <div className="relative shrink-0">
+                        {c.property?.coverImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={absUpload(c.property.coverImage)}
+                            alt={title}
+                            className="h-12 w-12 rounded-lg object-cover bg-muted/10 sm:h-16 sm:w-20"
                           />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted/10 text-muted sm:h-16 sm:w-20">
+                            <BarChart3 size={18} />
+                          </div>
+                        )}
+                        <span
+                          className={cn(
+                            "absolute -bottom-1 -right-1 inline-flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-card",
+                            running ? "bg-emerald-500" : st.label === "Paused" ? "bg-amber-500" : "bg-slate-400"
+                          )}
+                          title={st.label}
+                        >
+                          <TrendingUp size={10} className="text-white" />
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-1.5">
+                          <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-foreground" title={title}>{title}</p>
+                          <button
+                            type="button"
+                            onClick={() => { void toggleStatus(c) }}
+                            disabled={actionId === c.id}
+                            className={cn(
+                              "hidden shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 sm:inline-flex",
+                              running
+                                ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            )}
+                          >
+                            {actionId === c.id && <Loader2 size={12} />}
+                            {running ? "Pause" : "Resume"}
+                          </button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                className="-mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-gray-100 hover:text-foreground"
+                                aria-label={`Actions for ${title}`}
+                              >
+                                <MoreVertical size={16} />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem disabled={actionId === c.id} onSelect={() => { void toggleStatus(c) }}>
+                                {actionId === c.id ? <Loader2 size={14} className="mr-2" /> : <TrendingUp size={14} className="mr-2" />}
+                                {running ? "Pause campaign" : "Resume campaign"}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  setBudgetEditId(budgetEditId === c.id ? null : c.id)
+                                  setBudgetInput(c.dailyBudget != null ? String(c.dailyBudget / 100) : "5")
+                                }}
+                              >
+                                <Wallet size={14} className="mr-2" />
+                                {budgetEditId === c.id ? "Close budget" : "Edit budget"}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => { void toggleDetail(c) }}>
+                                {open ? <ChevronUp size={14} className="mr-2" /> : <ChevronDown size={14} className="mr-2" />}
+                                {open ? "Hide performance" : "Performance"}
+                              </DropdownMenuItem>
+                              {siteUrl && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem asChild>
+                                    <a href={siteUrl} target="_blank" rel="noopener noreferrer">
+                                      <ExternalLink size={14} className="mr-2" />
+                                      Open listing
+                                    </a>
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted sm:text-[11px]">
+                          <span className={cn("rounded border px-1.5 py-0.5 font-medium", st.className)}>{st.label}</span>
+                          {c.property?.city && <span>{c.property.city}</span>}
+                          <span>Started {formatDate(c.startTime || c.createdTime)}</span>
+                          {c.dailyBudget != null && <span>· {money(c.dailyBudget / 100, currency)}/day</span>}
+                          {c.stopTime && <span>· ends {formatDate(c.stopTime)}</span>}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] sm:mt-2 sm:text-xs">
+                          <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-[10px] uppercase tracking-wide text-muted/80">Spend</span>
+                            <span className="font-semibold tabular-nums text-foreground">{money(c.insights.spend, currency)}</span>
+                          </span>
+                          <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-[10px] uppercase tracking-wide text-muted/80">Impr.</span>
+                            <span className="font-semibold tabular-nums text-foreground">{compactNumber(c.insights.impressions)}</span>
+                          </span>
+                          <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-[10px] uppercase tracking-wide text-muted/80">Reach</span>
+                            <span className="font-semibold tabular-nums text-foreground">{compactNumber(c.insights.reach)}</span>
+                          </span>
+                          <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-[10px] uppercase tracking-wide text-muted/80">Clicks</span>
+                            <span className="font-semibold tabular-nums text-foreground">{compactNumber(c.insights.clicks)}</span>
+                          </span>
+                          <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                            <span className="text-[10px] uppercase tracking-wide text-muted/80">CTR · CPC</span>
+                            <span className="font-semibold tabular-nums text-foreground">
+                              {c.insights.ctr.toFixed(2)}% · {money(c.insights.cpc, currency)}
+                            </span>
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => { void toggleStatus(c) }}
-                        disabled={actionId === c.id}
-                        className={cn(
-                          "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
-                          running
-                            ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                        )}
-                      >
-                        {actionId === c.id && <Loader2 size={13} />}
-                        {running ? "Pause" : "Resume"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBudgetEditId(budgetEditId === c.id ? null : c.id)
-                          setBudgetInput(c.dailyBudget != null ? String(c.dailyBudget / 100) : "5")
-                        }}
-                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                      >
-                        {budgetEditId === c.id ? "Close budget" : "Edit budget"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { void toggleDetail(c) }}
-                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-gray-50 transition-colors"
-                      >
-                        {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                        {open ? "Hide performance" : "Performance"}
-                      </button>
-                      {siteUrl && (
-                        <a
-                          href={siteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
-                        >
-                          <ExternalLink size={12} />
-                          Open listing
-                        </a>
-                      )}
-                    </div>
-
                     {budgetEditId === c.id && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/20 px-3 py-3 sm:px-4">
                         <label className="text-xs font-medium text-muted" htmlFor={`budget-${c.id}`}>
                           New daily budget ({currency})
                         </label>
@@ -563,7 +667,7 @@ export default function AdsManagerPage() {
                     )}
 
                     {open && (
-                      <div className="border-t border-border px-4 py-4">
+                      <div className="border-t border-border px-3 py-3 sm:px-4 sm:py-4">
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
                           Daily performance · {DATE_PRESETS.find((p) => p.value === datePreset)?.label || datePreset}
                         </p>
