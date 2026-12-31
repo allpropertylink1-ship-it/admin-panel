@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { api } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { absUpload } from "@/lib/img"
@@ -36,7 +36,7 @@ import {
 import { formatDate, postPlatformMeta, sourceLabel, isoDaysAgo } from "@/lib/ads-utils"
 import { StatCard } from "@/components/shared/StatCard"
 import { PlatformBadge } from "@/components/shared/PlatformBadge"
-import { BoostModal } from "@/components/shared/BoostModal"
+import { BoostModal, type BoostTarget } from "@/components/shared/BoostModal"
 import { ConfirmModal } from "@/components/shared/ConfirmModal"
 
 interface Snapshot {
@@ -84,6 +84,7 @@ interface Totals {
 interface InsightsOverview {
   configured: { facebook: boolean; instagram: boolean; tiktok: boolean }
   refreshing: boolean
+  progress?: { done: number; total: number; ok: number; failed: number } | null
   lastRun: {
     trigger: string
     startedAt: string
@@ -130,7 +131,7 @@ type BulkAction = "archive" | "unarchive" | "delete"
 type ConfirmState =
   | { kind: "remove"; post: SocialPost }
   | { kind: "delete"; post: SocialPost }
-  | { kind: "bulk-delete" }
+  | { kind: "bulk-delete"; ids: string[] }
 
 const PLATFORM_TABS: { value: string; label: string }[] = [
   { value: "", label: "All platforms" },
@@ -148,27 +149,49 @@ export default function SocialInsightsPage() {
   const [clicks, setClicks] = useState<ClickReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [message, setMessage] = useState<{
+    type: "success" | "error"
+    text: string
+    href?: string
+    hrefLabel?: string
+  } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [boostPost, setBoostPost] = useState<SocialPost | null>(null)
+  const [boostTargets, setBoostTargets] = useState<BoostTarget[] | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [actionBusy, setActionBusy] = useState(false)
   const [actionError, setActionError] = useState("")
+  const wasCollecting = useRef(false)
+  const selectAllRef = useRef<HTMLInputElement>(null)
 
   const fetchOverview = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     setError("")
     try {
       const query = `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+      // Fresh reads: polling and Reload must not hit the in-memory GET cache.
       const [{ data: result, error: err }, clickRes] = await Promise.all([
-        api.get<InsightsOverview>(`/api/admin/social-insights${query}`),
-        api.get<ClickReport>(`/api/admin/social-insights/clicks${query}`),
+        api.getFresh<InsightsOverview>(`/api/admin/social-insights${query}`),
+        api.getFresh<ClickReport>(`/api/admin/social-insights/clicks${query}`),
       ])
       if (err || !result) throw new Error(err || "No data")
       setData(result)
       if (clickRes.data) setClicks(clickRes.data)
+      if (result.refreshing) {
+        wasCollecting.current = true
+      } else if (wasCollecting.current) {
+        wasCollecting.current = false
+        const run = result.lastRun
+        if (run) {
+          const failed = run.failed || 0
+          const ok = run.ok || 0
+          setMessage({
+            type: failed > 0 ? "error" : "success",
+            text: `Collection finished: ${ok} of ${run.total} posts saved${failed > 0 ? `, ${failed} failed. Open a card to see why.` : "."}`,
+          })
+        }
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load social insights.")
     } finally {
@@ -180,10 +203,11 @@ export default function SocialInsightsPage() {
     void (async () => { await fetchOverview() })()
   }, [fetchOverview])
 
-  // Poll while a refresh run is in progress.
+  // Poll while a refresh run is in progress. Fresh reads show progress and the end of the run.
   useEffect(() => {
     if (!data?.refreshing) return
-    const t = setTimeout(() => { void fetchOverview(true) }, 4000)
+    wasCollecting.current = true
+    const t = setTimeout(() => { void fetchOverview(true) }, 2000)
     return () => clearTimeout(t)
   }, [data, fetchOverview])
 
@@ -194,6 +218,7 @@ export default function SocialInsightsPage() {
       const { data: result, error: err } = await api.post<{ message?: string }>("/api/admin/social-insights/refresh", {})
       if (err || !result) throw new Error(err || "Could not start refresh.")
       setMessage({ type: "success", text: result.message || "Refresh started." })
+      wasCollecting.current = true
       await fetchOverview(true)
     } catch (e: unknown) {
       setMessage({ type: "error", text: e instanceof Error ? e.message : "Could not start refresh." })
@@ -202,9 +227,9 @@ export default function SocialInsightsPage() {
     }
   }
 
-  function onBoostQueued(text: string) {
-    setBoostPost(null)
-    setMessage({ type: "success", text })
+  function onBoostQueued(text: string, meta?: { href?: string; label?: string }) {
+    setBoostTargets(null)
+    setMessage({ type: "success", text, href: meta?.href, hrefLabel: meta?.label })
   }
 
   function clearSelection() {
@@ -270,7 +295,7 @@ export default function SocialInsightsPage() {
   async function confirmAction() {
     if (!confirm) return
     if (confirm.kind === "bulk-delete") {
-      await runBulk("delete", Array.from(selected))
+      await runBulk("delete", confirm.ids)
       return
     }
     const post = confirm.post
@@ -321,6 +346,18 @@ export default function SocialInsightsPage() {
   })
   const selectedPosts = posts.filter((p) => selected.has(p.id))
   const allVisibleSelected = posts.length > 0 && selectedPosts.length === posts.length
+  const canBoostPost = (p: SocialPost) =>
+    !p.removed && !p.archived && (p.platform === "FACEBOOK" || p.platform === "INSTAGRAM") && Boolean(p.postId)
+  const archivableSelected = selectedPosts.filter((p) => !p.archived)
+  const unarchivableSelected = selectedPosts.filter((p) => p.archived)
+  const boostableSelected = selectedPosts.filter(canBoostPost)
+  const postTitle = (p: SocialPost) => (p.property?.title || p.socialPost?.label || "Social post").trim()
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selectedPosts.length > 0 && !allVisibleSelected
+    }
+  }, [selectedPosts.length, allVisibleSelected])
 
   const summary: Totals | undefined =
     platform && data?.byPlatform?.[platform] ? data.byPlatform[platform] : data?.summary
@@ -335,7 +372,7 @@ export default function SocialInsightsPage() {
 
   function confirmProps(state: ConfirmState) {
     if (state.kind === "bulk-delete") {
-      const n = selectedPosts.length
+      const n = state.ids.length
       return {
         title: `Delete ${n} post ${n === 1 ? "record" : "records"}?`,
         description: "This deletes the saved cards and their stats from this panel only. The posts on Facebook, Instagram and TikTok are not touched. This cannot be undone.",
@@ -434,7 +471,23 @@ export default function SocialInsightsPage() {
         >
           {message.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
           <span className="min-w-0 flex-1 break-words">{message.text}</span>
+          {message.href && (
+            <a href={message.href} className="shrink-0 text-xs font-semibold underline">
+              {message.hrefLabel || "Open"}
+            </a>
+          )}
           <button onClick={() => setMessage(null)} className="ml-auto shrink-0 text-xs font-medium underline">Dismiss</button>
+        </div>
+      )}
+
+      {busy && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5 text-xs text-foreground">
+          <Loader2 size={14} className="shrink-0 animate-spin text-primary" />
+          <span className="min-w-0 flex-1">
+            {data?.progress && data.progress.total > 0
+              ? `Collecting stats… ${data.progress.done} of ${data.progress.total} posts checked.`
+              : "Collecting stats from Facebook, Instagram and TikTok…"}
+          </span>
         </div>
       )}
 
@@ -661,6 +714,7 @@ export default function SocialInsightsPage() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
                   <input
+                    ref={selectAllRef}
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={(e) => setSelected(e.target.checked ? new Set(posts.map((p) => p.id)) : new Set())}
@@ -672,28 +726,48 @@ export default function SocialInsightsPage() {
                 {selectedPosts.length > 0 && (
                   <>
                     <span className="text-xs font-medium text-foreground">{selectedPosts.length} selected</span>
+                    {boostableSelected.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() =>
+                          setBoostTargets(boostableSelected.map((p) => ({ id: p.id, title: postTitle(p) })))
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-50"
+                      >
+                        <TrendingUp size={12} />
+                        Boost selected ({boostableSelected.length})
+                      </button>
+                    )}
+                    {archivableSelected.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => { void runBulk("archive", archivableSelected.map((p) => p.id)) }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <Archive size={12} />
+                        Archive{archivableSelected.length < selectedPosts.length ? ` (${archivableSelected.length})` : ""}
+                      </button>
+                    )}
+                    {unarchivableSelected.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => { void runBulk("unarchive", unarchivableSelected.map((p) => p.id)) }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <ArchiveRestore size={12} />
+                        Unarchive{unarchivableSelected.length < selectedPosts.length ? ` (${unarchivableSelected.length})` : ""}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={actionBusy}
-                      onClick={() => { void runBulk("archive", selectedPosts.map((p) => p.id)) }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      <Archive size={12} />
-                      Archive
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => { void runBulk("unarchive", selectedPosts.map((p) => p.id)) }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      <ArchiveRestore size={12} />
-                      Unarchive
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => { setActionError(""); setConfirm({ kind: "bulk-delete" }) }}
+                      onClick={() => {
+                        setActionError("")
+                        setConfirm({ kind: "bulk-delete", ids: selectedPosts.map((p) => p.id) })
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                     >
                       <Trash2 size={12} />
@@ -729,7 +803,7 @@ export default function SocialInsightsPage() {
                       ]
                     : []
                   const hasStats = metrics.some(([, value]) => value != null)
-                  const canBoost = !post.removed && !post.archived && (post.platform === "FACEBOOK" || post.platform === "INSTAGRAM") && Boolean(post.postId)
+                  const canBoost = canBoostPost(post)
                   const statusText = post.archived
                     ? `Archived${post.archivedAt ? ` ${formatDate(post.archivedAt)}` : ""}`
                     : post.removed
@@ -779,7 +853,7 @@ export default function SocialInsightsPage() {
                             {canBoost && (
                               <button
                                 type="button"
-                                onClick={() => setBoostPost(post)}
+                                onClick={() => setBoostTargets([{ id: post.id, title }])}
                                 className="hidden shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-white hover:bg-primary-hover sm:inline-flex"
                               >
                                 <TrendingUp size={12} />
@@ -806,7 +880,7 @@ export default function SocialInsightsPage() {
                                   </DropdownMenuItem>
                                 )}
                                 {canBoost && (
-                                  <DropdownMenuItem onSelect={() => setBoostPost(post)}>
+                                  <DropdownMenuItem onSelect={() => setBoostTargets([{ id: post.id, title }])}>
                                     <TrendingUp size={14} className="mr-2" />
                                     Boost post
                                   </DropdownMenuItem>
@@ -827,7 +901,7 @@ export default function SocialInsightsPage() {
                                     Archive
                                   </DropdownMenuItem>
                                 )}
-                                {!post.removed && (
+                                {!post.removed && post.platform !== "INSTAGRAM" && (
                                   <DropdownMenuItem onSelect={() => { setActionError(""); setConfirm({ kind: "remove", post }) }}>
                                     <Trash2 size={14} className="mr-2" />
                                     Remove from {pm.label}
@@ -928,11 +1002,11 @@ export default function SocialInsightsPage() {
         </>
       )}
 
-      {boostPost && (
+      {boostTargets && boostTargets.length > 0 && (
         <BoostModal
           currency="KES"
-          metaPostId={boostPost.id}
-          onClose={() => setBoostPost(null)}
+          postTargets={boostTargets}
+          onClose={() => setBoostTargets(null)}
           onQueued={onBoostQueued}
         />
       )}

@@ -67,14 +67,15 @@ class ApiClient {
 
   private async request<T>(
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    skipCache = false
   ): Promise<ApiResponse<T>> {
     try {
       const method = options.method || "GET"
       // In-memory GET cache: repeat visits (back-nav, tab switches) resolve
       // instantly without another ~1.5s origin round trip. Any successful
       // mutation clears it so lists never show stale data.
-      if (method === "GET") {
+      if (method === "GET" && !skipCache) {
         const hit = this.getCache.get(path)
         if (hit && Date.now() - hit.at < ApiClient.GET_TTL_MS) {
           return { data: hit.data as T }
@@ -144,7 +145,7 @@ class ApiClient {
       }
 
       const body = await finalRes.json()
-      if (method === "GET") {
+      if (method === "GET" && !skipCache) {
         this.getCache.set(path, { at: Date.now(), data: body })
         if (this.getCache.size > 200) {
           const oldest = this.getCache.keys().next().value
@@ -167,6 +168,18 @@ class ApiClient {
       method: "GET",
       headers: { "Cache-Control": "max-age=15, stale-while-revalidate=60" },
     })
+  }
+
+  /** GET that always reaches the server and never reads or writes the cache. */
+  async getFresh<T>(path: string): Promise<ApiResponse<T>> {
+    return this.request<T>(
+      path,
+      {
+        method: "GET",
+        headers: { "Cache-Control": "no-store" },
+      },
+      true
+    )
   }
 
   async post<T>(path: string, body?: unknown): Promise<ApiResponse<T>> {
